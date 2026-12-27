@@ -83,7 +83,7 @@ public sealed partial class MainWindow : Window
     DataGrid Grid(DataTable table,params(string Field,string Label,double Width)[] columns)
     {
         var grid=new DataGrid{ItemsSource=table.DefaultView,MaxHeight=520,MinColumnWidth=80,BorderThickness=new(1)};TableUi.SetCorner(grid,new(8));
-        grid.Sorting+=(s,e)=>{string path=e.Column.SortMemberPath;if(path.EndsWith("_numeric")&&grid.ItemsSource is DataView view&&!view.Table!.Columns.Contains(path)){string field=path[..^8];view.Table.Columns.Add(path,typeof(decimal));foreach(DataRow row in view.Table.Rows)if(decimal.TryParse(row[field]?.ToString(),NumberStyles.Number,CultureInfo.InvariantCulture,out var value))row[path]=value;}};
+        grid.Sorting+=(s,e)=>NumberColumn(grid,e.Column.SortMemberPath);
         foreach(var c in columns) {
             string sort=c.Field;
             if(c.Field is "balance" or "own" or "amount" or "price" or "qty" or "reserved" or "available" or "incoming" or "outgoing" or "amount_text" or "total" or "onorder" or "suggested")

@@ -43,6 +43,24 @@ public sealed class FieldGrid:Panel
     }
 }
 
+// The totals of a form stand beside its commands while both are whole, and above them when they are not.
+public sealed class SummaryBeside:Panel
+{
+    bool stacked;
+    UIElement Summary=>Children[0];UIElement Commands=>Children[1];
+    protected override Size MeasureOverride(Size available)
+    {
+        var free=new Size(double.PositiveInfinity,double.PositiveInfinity);Summary.Measure(free);Commands.Measure(free);stacked=Summary.DesiredSize.Width+Commands.DesiredSize.Width>available.Width;
+        if(!stacked)return new Size(Summary.DesiredSize.Width+Commands.DesiredSize.Width,Math.Max(Summary.DesiredSize.Height,Commands.DesiredSize.Height));
+        var line=new Size(available.Width,double.PositiveInfinity);Summary.Measure(line);Commands.Measure(line);return new Size(available.Width,Summary.DesiredSize.Height+Commands.DesiredSize.Height);
+    }
+    protected override Size ArrangeOverride(Size final)
+    {
+        double commands=stacked?final.Width:Commands.DesiredSize.Width,top=stacked?Summary.DesiredSize.Height:0,summary=Math.Min(final.Width,Summary.DesiredSize.Width);
+        Summary.Arrange(new Rect(stacked?0:Math.Max(0,final.Width-commands-summary),0,summary,stacked?top:final.Height));Commands.Arrange(new Rect(final.Width-commands,top,commands,Math.Max(0,final.Height-top)));return final;
+    }
+}
+
 // Shows the summary sentence a form already builds as one label and one figure per line; text that is not a list of figures is shown as it is.
 public sealed partial class TotalsBlock:System.Windows.Controls.Grid
 {
@@ -124,7 +142,7 @@ public sealed partial class MainWindow
             actions.Children.Remove(main);main.VerticalAlignment=VerticalAlignment.Bottom;var split=new System.Windows.Controls.Grid();split.ColumnDefinitions.Add(new ColumnDefinition());split.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
             split.Children.Add(row);System.Windows.Controls.Grid.SetColumn(main,1);split.Children.Add(main);content=split;
         }
-        if(summary!=null){summary.VerticalAlignment=VerticalAlignment.Center;summary.Margin=new Thickness(0,2,32,2);DockPanel.SetDock(summary,Dock.Right);row.Children.Add(summary);}
+        if(summary!=null){summary.VerticalAlignment=VerticalAlignment.Center;summary.Margin=new Thickness(0,2,32,2);var beside=new SummaryBeside();beside.Children.Add(summary);beside.Children.Add(content);content=beside;}
         return new Border{Background=UiTheme.Brush(Resources,"Brush.Window"),BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(24,8,24,8),Child=content};
     }
     // A short form should not leave half of its window empty.

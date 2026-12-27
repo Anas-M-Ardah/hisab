@@ -13,3 +13,4 @@ App-wide redesign: Home groups balances, transaction shortcuts and activity. Dat
 Refine pass: the same navy and blue, with one main action per screen, row commands joined to the top of their table, about twice the rows, status in colour and words, totals as an aligned block beside the main action, one date format (yyyy-MM-dd) and a designed A4 document with letterhead, facts, table, totals and signature. The amber focus outlines and solid selected rows described above are replaced. DESIGN-SYSTEM.md holds the current tokens and rules, DECISIONS.md the reasons.
 
 Wording: help is "المساعدة" / "Help"; states, roles and places are shown in words; digits are 0-9; a reading dialog closes, a form cancels. New ledgers start at text size 18, existing ones keep theirs.
+Tables: names wrap in full. When the columns do not fit, the less important ones move to a second line of the same row, as "label: value" pairs, and come back when there is room.

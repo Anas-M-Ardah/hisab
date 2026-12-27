@@ -10,6 +10,9 @@ namespace Hisab;
 public sealed class NumberedPages(FlowDocument doc,string title,Brush ink):DocumentPaginator
 {
     readonly DocumentPaginator pages=((IDocumentPaginatorSource)doc).DocumentPaginator;
+    FormattedText Line(string text,FlowDirection direction)=>new(text,CultureInfo.InvariantCulture,direction,new Typeface(doc.FontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),11,ink,1){MaxTextWidth=Math.Max(1,doc.PageWidth-200)};
+    // A long title wraps, and the page above it ends earlier.
+    public double Depth=>Line(title,doc.FlowDirection).Height+20;
     public override bool IsPageCountValid=>pages.IsPageCountValid;
     public override int PageCount=>pages.PageCount;
     public override Size PageSize{get=>pages.PageSize;set=>pages.PageSize=value;}
@@ -23,9 +26,8 @@ public sealed class NumberedPages(FlowDocument doc,string title,Brush ink):Docum
         {
             // The clear rectangle keeps the page bounds, so a preview of the page is not rescaled.
             drawing.DrawRectangle(Brushes.Transparent,null,new Rect(page.Size));
-            FormattedText Line(string text,FlowDirection direction)=>new(text,CultureInfo.InvariantCulture,direction,new Typeface(doc.FontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),11,ink,1){MaxTextWidth=Math.Max(1,page.Size.Width-200),MaxLineCount=1,Trimming=TextTrimming.CharacterEllipsis};
-            bool arabic=doc.FlowDirection==FlowDirection.RightToLeft;double side=doc.PagePadding.Left,top=page.Size.Height-30;
-            var name=Line(title,doc.FlowDirection);var count=Line((number+1)+" / "+pages.PageCount,FlowDirection.LeftToRight);
+            var name=Line(title,doc.FlowDirection);bool arabic=doc.FlowDirection==FlowDirection.RightToLeft;double side=doc.PagePadding.Left,top=Math.Min(page.Size.Height-30,page.Size.Height-12-name.Height);
+            var count=Line((number+1)+" / "+pages.PageCount,FlowDirection.LeftToRight);
             drawing.DrawText(name,new Point(arabic?page.Size.Width-side-name.MaxTextWidth:side,top));
             drawing.DrawText(count,new Point(arabic?side:page.Size.Width-side-count.Width,top));
         }
@@ -59,7 +61,11 @@ public sealed partial class MainWindow
         doc.Blocks.Add(new Section(head){Tag=PrintHead,Padding=new(0,0,0,10),Margin=new(0,0,0,16),BorderBrush=PrintBrush("Ink"),BorderThickness=new(0,0,0,1.5)});
         var name=PrintLine(title,19,strong:true);name.Margin=new(0,0,0,14);doc.Blocks.Add(name);
     }
-    NumberedPages PagesOf(FlowDocument doc)=>new(doc,doc.Blocks.OfType<Paragraph>().FirstOrDefault() is Paragraph title?new TextRange(title.ContentStart,title.ContentEnd).Text:"",PrintBrush("Muted"));
+    NumberedPages PagesOf(FlowDocument doc)
+    {
+        var pages=new NumberedPages(doc,doc.Blocks.OfType<Paragraph>().FirstOrDefault() is Paragraph title?new TextRange(title.ContentStart,title.ContentEnd).Text:"",PrintBrush("Muted"));
+        var padding=doc.PagePadding;if(pages.Depth>padding.Bottom)doc.PagePadding=new(padding.Left,padding.Top,padding.Right,pages.Depth);return pages;
+    }
     static void PlaceLogo(FlowDocument doc,Image logo)
     {
         if(doc.Blocks.FirstBlock is Section{Blocks.FirstBlock:System.Windows.Documents.Table head}){logo.HorizontalAlignment=HorizontalAlignment.Right;head.RowGroups[0].Rows[0].Cells[1].Blocks.Add(new BlockUIContainer(logo));}

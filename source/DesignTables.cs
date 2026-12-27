@@ -15,7 +15,22 @@ public static class TableUi
     public static void SetCorner(DependencyObject target,CornerRadius value)=>target.SetValue(CornerProperty,value);
     public static readonly DependencyProperty EmptyTextProperty=DependencyProperty.RegisterAttached("EmptyText",typeof(string),typeof(TableUi),new PropertyMetadata(""));
     public static string GetEmptyText(DependencyObject target)=>(string)target.GetValue(EmptyTextProperty);
-    public static void SetEmptyText(DependencyObject target,string value)=>target.SetValue(EmptyTextProperty,value);}
+    public static void SetEmptyText(DependencyObject target,string value)=>target.SetValue(EmptyTextProperty,value);
+    // Set on a column and read by its cells: the space around the text, and whether a code wraps.
+    public static readonly DependencyProperty EdgesProperty=DependencyProperty.RegisterAttached("Edges",typeof(Thickness),typeof(TableUi),new PropertyMetadata(new Thickness(12,4,12,4)));
+    public static Thickness GetEdges(DependencyObject target)=>(Thickness)target.GetValue(EdgesProperty);
+    public static void SetEdges(DependencyObject target,Thickness value)=>target.SetValue(EdgesProperty,value);
+    public static readonly DependencyProperty WrappingProperty=DependencyProperty.RegisterAttached("Wrapping",typeof(TextWrapping),typeof(TableUi),new PropertyMetadata(TextWrapping.NoWrap));
+    public static TextWrapping GetWrapping(DependencyObject target)=>(TextWrapping)target.GetValue(WrappingProperty);
+    public static void SetWrapping(DependencyObject target,TextWrapping value)=>target.SetValue(WrappingProperty,value);
+    // For a stacked record: the width of its second line, and the headings that stand on it.
+    public static readonly DependencyProperty RecordWidthProperty=DependencyProperty.RegisterAttached("RecordWidth",typeof(double),typeof(TableUi),new PropertyMetadata(double.NaN));
+    public static double GetRecordWidth(DependencyObject target)=>(double)target.GetValue(RecordWidthProperty);
+    public static void SetRecordWidth(DependencyObject target,double value)=>target.SetValue(RecordWidthProperty,value);
+    public static readonly DependencyProperty RecordHeaderProperty=DependencyProperty.RegisterAttached("RecordHeader",typeof(FrameworkElement),typeof(TableUi));
+    public static FrameworkElement? GetRecordHeader(DependencyObject target)=>(FrameworkElement?)target.GetValue(RecordHeaderProperty);
+    public static void SetRecordHeader(DependencyObject target,FrameworkElement? value)=>target.SetValue(RecordHeaderProperty,value);
+}
 
 // Maps the status words the screens already show to a tone; an unknown word stays neutral.
 public sealed class StatusTone(ResourceDictionary resources,bool tint):IValueConverter
@@ -89,7 +104,9 @@ public sealed partial class MainWindow
     Style TableCell(string path,bool figure=false,bool code=false,bool quiet=false,bool strong=false)
     {
         var style=new Style(typeof(TextBlock));void Set(DependencyProperty property,object value)=>style.Setters.Add(new Setter(property,value));
-        if(TableArabic)Set(LanguageProperty,BidiText.Language);Set(MarginProperty,new Thickness(12,0,figure?FigureEdge:12,0));Set(VerticalAlignmentProperty,VerticalAlignment.Center);Set(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);
+        if(TableArabic)Set(LanguageProperty,BidiText.Language);Set(MarginProperty,new Thickness(12,4,figure?FigureEdge:12,4));Set(VerticalAlignmentProperty,VerticalAlignment.Center);
+        // Text wraps as far as it needs. Figures and codes always get their full width (DesignFit.cs); the dots only show if that ever fails.
+        if(figure||code)Set(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);else Set(TextBlock.TextWrappingProperty,TextWrapping.Wrap);
         if(path!="")Set(ToolTipProperty,new Binding(path));
         if(figure||code){Set(FlowDirectionProperty,FlowDirection.LeftToRight);Set(Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular);Set(TextBlock.TextAlignmentProperty,figure||TableArabic?TextAlignment.Right:TextAlignment.Left);}
         else if(TableArabic&&path!=""){Set(FlowDirectionProperty,new Binding(path){Converter=LatinDirection.Instance});Set(TextBlock.TextAlignmentProperty,new Binding(path){Converter=LatinDirection.Instance});}

@@ -64,7 +64,7 @@ public sealed partial class MainWindow
         var badge=new FrameworkElementFactory(typeof(Border));badge.SetValue(Border.CornerRadiusProperty,new CornerRadius(4));badge.SetValue(Border.PaddingProperty,new Thickness(8,1,8,2));badge.SetValue(Border.MarginProperty,new Thickness(12,0,12,0));badge.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Left);badge.SetValue(FrameworkElement.VerticalAlignmentProperty,VerticalAlignment.Center);
         badge.SetBinding(Border.BackgroundProperty,new Binding("["+field+"]"){Converter=new StatusTone(Resources,true)});
         var text=new FrameworkElementFactory(typeof(TextBlock));text.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetBinding(TextBlock.ToolTipProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetBinding(TextBlock.ForegroundProperty,new Binding("["+field+"]"){Converter=new StatusTone(Resources,false)});text.SetResourceReference(TextBlock.FontSizeProperty,"Type.Caption");text.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);badge.AppendChild(text);
-        return new DataGridTemplateColumn{Header=label,HeaderStyle=header,SortMemberPath=field,MinWidth=UiTheme.Size(Resources,"Type.Table")*6.5,Width=new DataGridLength(width,DataGridLengthUnitType.Star),CellTemplate=new DataTemplate{VisualTree=badge}};
+        return new DataGridTemplateColumn{Header=label,HeaderStyle=header,SortMemberPath=field,ClipboardContentBinding=new Binding("["+field+"]"),MinWidth=UiTheme.Size(Resources,"Type.Table")*6.5,Width=new DataGridLength(width,DataGridLengthUnitType.Star),CellTemplate=new DataTemplate{VisualTree=badge}};
     }
     FrameworkElement TableSurface(DataGrid table,FrameworkElement content)
     {
@@ -79,7 +79,7 @@ public sealed partial class MainWindow
     void StyleEditorGrid(DataGrid grid,int visibleRows=3)
     {
         double row=(double)Resources["Row.Height"];
-        grid.ClearValue(Control.FontSizeProperty);grid.MinColumnWidth=80;grid.Height=grid.MinHeight=row*(visibleRows+1)+2;grid.Margin=new Thickness(0,0,0,12);grid.BorderThickness=new Thickness(1);TableUi.SetCorner(grid,new CornerRadius(8));TableUi.SetEmptyText(grid,T("لم تُضف أي أسطر بعد","No lines added yet"));
+        grid.ClearValue(Control.FontSizeProperty);grid.MinColumnWidth=80;grid.Height=double.NaN;grid.MinHeight=row*(visibleRows+1)+2;grid.MaxHeight=grid.MinHeight*2;grid.Margin=new Thickness(0,0,0,12);grid.BorderThickness=new Thickness(1);TableUi.SetCorner(grid,new CornerRadius(8));TableUi.SetEmptyText(grid,T("لم تُضف أي أسطر بعد","No lines added yet"));
         foreach(var column in grid.Columns.OfType<DataGridTextColumn>())
         {
             var full=(column.Binding as Binding)?.Path.Path;var path=full?.Trim('[',']');if(path==null)continue;
@@ -128,7 +128,7 @@ public sealed partial class MainWindow
             var filter=filters.Children.Count>1?(FrameworkElement)filters.Children[1]:null;if(filter!=null)beside=Math.Max(beside,filter.DesiredSize.Width);
             double buttons=commands.Children.Cast<UIElement>().Sum(child=>child.DesiredSize.Width);bool narrow=bar.ActualWidth<Math.Max(FontSize*18+buttons,FontSize*8+beside+buttons+24);
             DockPanel.SetDock(commands,narrow?Dock.Bottom:Dock.Right);commands.Margin=narrow?new Thickness(0,0,0,4):new Thickness(24,0,-8,4);filters.ColumnDefinitions[0].MaxWidth=narrow?double.PositiveInfinity:Math.Max(420,FontSize*26);
-            if(filter==null)return;bool below=bar.ActualWidth<FontSize*7+beside;System.Windows.Controls.Grid.SetRow(filter,below?1:0);System.Windows.Controls.Grid.SetColumn(filter,below?0:1);System.Windows.Controls.Grid.SetColumnSpan(filter,below?2:1);filter.Margin=new Thickness(below?0:16,0,0,12);
+            if(filter==null)return;bool below=bar.ActualWidth<FontSize*7+beside;System.Windows.Controls.Grid.SetRow(filter,below?1:0);System.Windows.Controls.Grid.SetColumn(filter,below?0:1);System.Windows.Controls.Grid.SetColumnSpan(filter,below?2:1);filter.Margin=new Thickness(below?0:16,0,0,12);filter.MaxWidth=below?Math.Max(0,bar.ActualWidth):double.PositiveInfinity;
         }
         commands.Margin=new Thickness(24,0,-8,4);bar.SizeChanged+=(s,e)=>Fit();return bar;
     }

@@ -9,12 +9,9 @@ public sealed partial class MainWindow
 {
     void ConfigureOpeningGrid(DataGrid grid)
     {
-        grid.RowHeight=double.NaN;grid.MinRowHeight=(double)Resources["Row.Height"];
         foreach(var column in grid.Columns.OfType<DataGridTextColumn>()){
             string field=(column.Binding as Binding)?.Path.Path??"";
             var style=new Style(typeof(TextBlock),column.ElementStyle);
-            style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.None));
-            style.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.Wrap));
             if(field is "[due]" or "[due_date]" or "[original]" or "[number]"){
                 column.MinWidth=grid.FontSize*7+36;
                 style.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));

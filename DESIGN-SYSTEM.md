@@ -81,7 +81,7 @@ Elevation: popups and menus only.
 
 - Codes, dates, signed numbers and "JOD" are separate left-to-right runs inside Arabic (`BidiText`). The text itself is unchanged: nothing is added to stored, copied, searched or exported values.
 - A date range is one left-to-right run, so it reads start, arrow, end in both languages.
-- A cell with no Arabic letter in it (a Latin item name) is left-to-right and starts at the Arabic edge, so it trims at its end.
+- A cell with no Arabic letter in it (a Latin item name) is left-to-right and starts at the Arabic edge, so its lines start there.
 - A date that is only displayed is `yyyy-MM-dd`. A date picker shows the same while it is not being typed in; when the caret enters, it shows the Windows format it accepts.
 - Icons, ticks and logos do not mirror. Disclosure arrows do.
 - No letter-spacing. Wrapped Arabic gets 1.5 line height.
@@ -99,12 +99,12 @@ Elevation: popups and menus only.
 | **Danger button** | Red text, red tint on hover. Filled red never appears |
 | **Text field, dropdown, date** | Same height, outline, radius. Hover darkens the outline, focus is a 2 px blue outline, error a red one, disabled a sunken fill with readable text |
 | **Checkbox** | The tick is drawn left-to-right in both languages |
-| **Table** | One row height, heading included; rows grow only where a name wraps (three lines at most) or in reports. Room runs out in a fixed order: names wrap, cell padding goes from 12 to 7, then (above text size 20 only) the text of that table shrinks step by step to 14 at the least, then the table scrolls sideways (`DesignFit.cs`). Figures, codes and dates are never trimmed for lack of width. A wrapped heading aligns with its figures. White heading, SemiBold label, one rule under it. Hairline between rows, no stripes. Slim scrollbar laid over the end margin, so row rules reach the edge |
+| **Table** | One row height, heading included; a row grows where a name wraps, as far as it needs. Room runs out in a fixed order: names wrap, cell padding goes from 12 to 7 (`DesignFit.cs`), then the less important columns move to a second line of the row as "label: value" pairs, named under the headings where they still sort (`DesignRecord.cs`). Text keeps its size and tables do not scroll sideways, down to 640 wide. Figures, codes and dates are never trimmed or wrapped; only a code longer than about 16 times the text size wraps. A wrapped heading aligns with its figures. White heading, SemiBold label, one rule under it. Hairline between rows, no stripes. Slim scrollbar laid over the end margin, so row rules reach the edge |
 | **Command bar** | Commands for the selected row are attached to the top of their table, off until a row is selected where the screen already worked that way |
 | **Status pill** | Section 2 tones |
 | **Totals block** | One label and one figure per line, figures share an edge, a rule above the result. Only the result is SemiBold, its figure in the Title size |
 | **Empty table** | Says it is empty, in the middle of the space under the headings |
-| **Form** | Title and Cancel on top (Close when there is nothing to save), fields in columns when there is room, footer with the totals and the main action together at the end, on the side of the amount columns |
+| **Form** | Title and Cancel on top (Close when there is nothing to save), fields in columns when there is room, footer with the totals and the main action together at the end, on the side of the amount columns; the totals move above the buttons when both do not fit |
 | **Menu, tooltip, calendar** | Same surface, outline, radius and type as the dropdown |
 | **Scrollbar** | One slim style for the whole app. Thumb at least 28. On pages and forms it lies over the margin, so no edge moves when it appears |
 | **Inline error** | Red tint box under the form title, announced to screen readers |

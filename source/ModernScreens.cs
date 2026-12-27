@@ -10,7 +10,10 @@ public sealed partial class MainWindow
 {
     Border? modernRail;
     System.Windows.Controls.Primitives.UniformGrid? homeTasks,homeOverview;
-    void ApplyResponsiveLayout(){double width=ActualWidth>0?ActualWidth:Width;if(modernRail!=null)modernRail.Width=RailWidth(modernRail,width);if(homeTasks!=null)homeTasks.Columns=width-modernRail!.Width<FontSize*46?2:4;if(homeOverview!=null)homeOverview.Columns=width<700?1:3;}
+    void ApplyResponsiveLayout(){double width=ActualWidth>0?ActualWidth:Width;if(modernRail!=null)modernRail.Width=RailWidth(modernRail,width);if(homeTasks!=null)homeTasks.Columns=width-modernRail!.Width<FontSize*46?2:4;if(homeOverview!=null)homeOverview.Columns=width<700||WidestChild(homeOverview)*3>width-modernRail!.Width-OverviewEdges?1:3;}
+    // The page margins and the inside of the card around the balances.
+    const double OverviewEdges=96;
+    static double WidestChild(Panel panel)=>panel.Children.Cast<UIElement>().Select(child=>{child.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));return child.DesiredSize.Width;}).DefaultIfEmpty(0).Max();
     Path UiIcon(string key,double size=24)
     {
         string data=key switch{

@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         void Line(string label,long amount,bool total=false,double indent=0)
         {
             var row=new DockPanel{Margin=new(indent,0,0,6)};var value=new TextBlock{Text=Store.Money(amount)+" JOD",FlowDirection=FlowDirection.LeftToRight,FontWeight=total?FontWeights.SemiBold:FontWeights.Normal,Margin=new(16,0,0,0)};DockPanel.SetDock(value,Dock.Right);row.Children.Add(value);
-            row.Children.Add(new TextBlock{Text=label,Foreground=total?ink:muted,FontWeight=total?FontWeights.SemiBold:FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis});panel.Children.Add(row);
+            row.Children.Add(new TextBlock{Text=label,Foreground=total?ink:muted,FontWeight=total?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap});panel.Children.Add(row);
         }
         if(kids.Count==0){Line(T("رصيد الحساب","Account balance"),entry.Total,true);return panel;}
         Line(T("حركات الحساب نفسه","Own postings"),entry.Own);
