@@ -101,7 +101,7 @@ public sealed partial class MainWindow
         {
             if(!entries.TryGetValue(id,out var moving)||!Discard())return;var account=moving.Account;
             var (w,p,finish)=Dialog(T("نقل الحساب","Move account"),700,false);var current=Text(Breadcrumb(id),18);current.Foreground=muted;p.Children.Add(current);
-            var choices=new[]{new PositionChoice(null,T("المستوى الرئيسي","Top level")+" — "+AccountKind(account.Kind))}.Concat(snapshot.Where(x=>x.Account.Kind==account.Kind&&!Family(id).Contains(x.Account.Id)).Select(x=>new PositionChoice(x.Account.Id,Breadcrumb(x.Account.Id)))).ToList();
+            var choices=new[]{new PositionChoice(null,T("المستوى الرئيسي","Top level")+": "+AccountKind(account.Kind))}.Concat(snapshot.Where(x=>x.Account.Kind==account.Kind&&!Family(id).Contains(x.Account.Id)).Select(x=>new PositionChoice(x.Account.Id,Breadcrumb(x.Account.Id)))).ToList();
             var target=new ComboBox{ItemsSource=choices,DisplayMemberPath="Label",SelectedValuePath="Id"};target.SelectedValue=account.ParentId;if(target.SelectedIndex<0)target.SelectedIndex=0;
             p.Children.Add(Field(T("انقل تحت","Move under"),target));p.Children.Add(Text(T("يجب أن يكون الحساب الرئيسي من نفس النوع. يمكنك التراجع بعد النقل.","The parent must have the same type. You can undo after moving."),16));
             p.Children.Add(Btn(T("نقل","Move"),()=>{var parent=(target.SelectedItem as PositionChoice)?.Id;if(!ValidMove(id,parent,out var reason))throw new InvalidOperationException(reason);finish();Move(id,parent);},true));w.ShowDialog();

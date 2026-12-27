@@ -22,7 +22,7 @@ public sealed partial class MainWindow
     }
     FlowDocument QuoteDocument(Quote q)
     {
-        var doc=Page(T("عرض سعر — ","Quotation — ")+q.Number,vm.Arabic?q.Company:string.IsNullOrWhiteSpace(q.CompanyEn)?q.Company:q.CompanyEn);
+        var doc=Page(T("عرض سعر: ","Quotation: ")+q.Number,vm.Arabic?q.Company:string.IsNullOrWhiteSpace(q.CompanyEn)?q.Company:q.CompanyEn);
         Fact(doc,T("العميل: ","Customer: "),vm.Arabic?q.CustomerName:q.CustomerNameEn);Fact(doc,T("التاريخ: ","Date: "),q.Date.ToString("yyyy-MM-dd"));Fact(doc,T("الحالة: ","Status: "),QuoteState(q.EffectiveState));Fact(doc,T("    صالح حتى: ","    Valid until: "),q.Expires.ToString("yyyy-MM-dd"));
         PrintTable(doc,new[]{T("الوصف","Description"),T("الكمية","Quantity"),T("سعر الوحدة","Unit price"),T("الخصم","Discount"),T("الإجمالي","Total")},q.Lines.Select(l=>new[]{l.Description,l.Qty.ToString("0.###"),Store.Money(Store.M(l.Price)),Store.Money(Store.M(l.Discount)),Store.Money(AccountingService.Calculate([l],q.Vat,q.Inclusive).Total)}));
         var total=AccountingService.Calculate(q.Lines,q.Vat,q.Inclusive);Sum(doc,T("الصافي: ","Net: "),Store.Money(total.Net)+" JOD");Sum(doc,T("    الضريبة: ","    Tax: "),Store.Money(total.Tax)+" JOD");Sum(doc,T("الإجمالي: ","Total: "),Store.Money(total.Total)+" JOD",LedgerTotal.Final);Paragraph(doc,T("نسبة الضريبة: ","Tax rate: ")+q.Vat+"% · "+(q.Inclusive?T("الأسعار تشمل الضريبة","Prices include tax"):T("الأسعار لا تشمل الضريبة","Prices exclude tax")));Paragraph(doc,q.Note);Paragraph(doc,vm.Arabic?q.Terms:string.IsNullOrWhiteSpace(q.TermsEn)?q.Terms:q.TermsEn);Paragraph(doc,T("هذا عرض سعر وليس فاتورة. المخزون غير محجوز.","This is a quotation, not an invoice. Stock is not reserved."));return doc;

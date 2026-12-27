@@ -83,7 +83,7 @@ public sealed class StatusToneConverter:IValueConverter
 // Report rows arrive as text, so a total is recognised by the label the report itself gives it.
 public sealed class TotalRowConverter:IValueConverter
 {
-    static readonly string[] finals=["الإجمالي — الأرصدة","Total — balances","الإجمالي الحالي","Current total","إجمالي تقييم المخزون","Total stock valuation","إجمالي الاستلامات","Total unbilled","صافي الربح","Net profit","إجمالي الأصول","Total assets","إجمالي الالتزامات وحقوق","Total liabilities and equity","النقدية آخر الفترة","Closing cash","صافي المخرجات","Net output"];
+    static readonly string[] finals=["الإجمالي (الأرصدة","Total (balances",/* the older wording, still inside saved snapshots */"الإجمالي — الأرصدة","Total — balances","الإجمالي الحالي","Current total","إجمالي تقييم المخزون","Total stock valuation","إجمالي الاستلامات","Total unbilled","صافي الربح","Net profit","إجمالي الأصول","Total assets","إجمالي الالتزامات وحقوق","Total liabilities and equity","النقدية آخر الفترة","Closing cash","صافي المخرجات","Net output"];
     static readonly string[] results=["الإجمالي","إجمالي","Total","مجمل","Gross","الربح التشغيلي","Operating profit","صافي","Net "];
     public object Convert(object value,Type targetType,object parameter,CultureInfo culture)
     {

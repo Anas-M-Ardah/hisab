@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     DataTable NoncashData(DateTime from,DateTime to)
     {
         var data=new DataTable();foreach(string h in new[]{T("التاريخ / المستند","Date / document"),T("التصنيف","Category"),T("حساب الأصل المدين","Original debit account"),T("حساب الأصل الدائن","Original credit account"),T("المبلغ JOD","Amount JOD"),T("التفسير","Explanation"),T("الحالة","Status")})data.Columns.Add(h);
-        foreach(var r in A.NoncashDisclosures(from,to))data.Rows.Add(r.Date+" · "+r.Number,NoncashLabel(r.Category),S.LocalName("accounts",r.DebitAccount,vm.Arabic),S.LocalName("accounts",r.CreditAccount,vm.Arabic),Store.Money(r.Amount),r.Note,r.Stale?T("تغير القيد — راجع الإفصاح","Journal changed — review disclosure"):T("مسجل صراحةً","Explicitly recorded"));return data;
+        foreach(var r in A.NoncashDisclosures(from,to))data.Rows.Add(r.Date+" · "+r.Number,NoncashLabel(r.Category),S.LocalName("accounts",r.DebitAccount,vm.Arabic),S.LocalName("accounts",r.CreditAccount,vm.Arabic),Store.Money(r.Amount),r.Note,r.Stale?T("تغير القيد، راجع الإفصاح","Journal changed, review disclosure"):T("مسجل صراحةً","Explicitly recorded"));return data;
     }
     void NoncashDisclosureForm()
     {
