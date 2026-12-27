@@ -12,6 +12,7 @@ public sealed partial class MainWindow
     {
         double width=(ActualWidth>0?ActualWidth:Width)/TypeSize("Body");
         if(ledgerName!=null)ledgerName.Visibility=width<74?Visibility.Collapsed:Visibility.Visible;
+        foreach(var (tab,_,_) in sections)tab.Padding=new(width<62?8:16,4,width<62?8:16,4);
         if(homeTop!=null&&homeTop.Children.Count==2){bool narrow=width<62;homeTop.ColumnDefinitions[1].Width=narrow?new GridLength(0):new GridLength(2,GridUnitType.Star);var balances=(FrameworkElement)homeTop.Children[1];System.Windows.Controls.Grid.SetColumn(balances,narrow?0:1);System.Windows.Controls.Grid.SetRow(balances,narrow?1:0);balances.Margin=narrow?new(0,8,0,0):new(24,0,0,0);}
     }
     Path UiIcon(string key,double size=24)

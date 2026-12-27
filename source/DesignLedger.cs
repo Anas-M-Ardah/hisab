@@ -36,11 +36,12 @@ public static partial class Ledger
     public static void SetText(DependencyObject target,string? value)=>target.SetValue(TextProperty,value);
     public static string? GetText(DependencyObject target)=>(string?)target.GetValue(TextProperty);
 
-    [GeneratedRegex(@"[+\-−]?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–]*(?: (?:→ )?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–]*)*")] private static partial Regex LatinRun();
+    [GeneratedRegex(@"[+\-−]?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–&""']*(?: (?:→ )?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–&""']*)*")] private static partial Regex LatinRun();
     [GeneratedRegex(@"[\u0600-\u06FF]")] private static partial Regex ArabicLetter();
     public static IEnumerable<Run> Runs(string text)
     {
-        if(!ArabicLetter().IsMatch(text)){yield return new Run(text);yield break;}
+        // Without Arabic letters the whole text reads left to right, even on an Arabic page: 75" DLED 4K.
+        if(!ArabicLetter().IsMatch(text)){yield return new Run(text){FlowDirection=FlowDirection.LeftToRight};yield break;}
         int from=0;
         foreach(Match match in LatinRun().Matches(text))
         {
@@ -50,7 +51,12 @@ public static partial class Ledger
         }
         if(from<text.Length)yield return new Run(text[from..]);
     }
-    static void Show(TextBlock block,string text){block.Inlines.Clear();foreach(var run in Runs(text))block.Inlines.Add(run);}
+    static void Show(TextBlock block,string text)
+    {
+        if(!NeedsRuns().IsMatch(text)){block.Text=text;return;}
+        block.Inlines.Clear();foreach(var run in Runs(text))block.Inlines.Add(run);System.Windows.Automation.AutomationProperties.SetName(block,text);
+    }
+    [GeneratedRegex(@"[A-Za-z0-9]")] private static partial Regex NeedsRuns();
 }
 
 // Maps the logical edge of a header to the same edge of its wrapped text.
@@ -102,7 +108,7 @@ public static class IsoDates
     public static readonly DependencyProperty EnabledProperty=DependencyProperty.RegisterAttached("Enabled",typeof(bool),typeof(IsoDates),new PropertyMetadata(false,Changed));
     public static void SetEnabled(DependencyObject target,bool value)=>target.SetValue(EnabledProperty,value);
     public static bool GetEnabled(DependencyObject target)=>(bool)target.GetValue(EnabledProperty);
-    static void Changed(DependencyObject target,DependencyPropertyChangedEventArgs e){if(target is DatePicker picker&&(bool)e.NewValue)picker.Loaded+=(_,_)=>Attach(picker);}
+    static void Changed(DependencyObject target,DependencyPropertyChangedEventArgs e){if(target is DatePicker picker&&(bool)e.NewValue){picker.Loaded+=(_,_)=>Attach(picker);picker.SizeChanged+=(_,_)=>Attach(picker);}}
     static void Attach(DatePicker picker)
     {
         picker.ApplyTemplate();if(picker.Template.FindName("PART_TextBox",picker) is not DatePickerTextBox box||box.Tag!=null)return;box.Tag=true;bool writing=false;
@@ -140,7 +146,8 @@ public sealed class FieldRow:Panel
         if(beside)
         {
             double line=Math.Min(final.Height,Math.Max(LineHeight,label.DesiredSize.Height));label.Arrange(new(0,Math.Max(0,(line-label.DesiredSize.Height)/2),Math.Max(0,labelWidth-Unit),label.DesiredSize.Height));
-            field.Arrange(new(labelWidth,0,Math.Max(0,final.Width-labelWidth),final.Height));
+            // The field keeps its own height and shares a centre line with its label, however tall the row is.
+            double height=Math.Min(final.Height,field.DesiredSize.Height);field.Arrange(new(labelWidth,Math.Clamp((label.DesiredSize.Height-LineHeight)/2,0,Math.Max(0,final.Height-height)),Math.Max(0,final.Width-labelWidth),height));
         }
         else{label.Arrange(new(0,0,final.Width,label.DesiredSize.Height));double top=label.DesiredSize.Height+4;field.Arrange(new(0,top,final.Width,Math.Max(0,final.Height-top)));}
         return final;

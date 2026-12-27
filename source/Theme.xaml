@@ -66,7 +66,7 @@
       <ControlTemplate.Triggers>
         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="tint" Property="Opacity" Value="0.08"/></Trigger>
         <Trigger Property="IsPressed" Value="True"><Setter TargetName="tint" Property="Opacity" Value="0.18"/></Trigger>
-        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.45"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.62"/><Setter Property="Cursor" Value="Arrow"/></Trigger>
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>

@@ -11,6 +11,7 @@ public sealed partial class MainWindow
     FlowDocument Page(string title,string company)
     {
         var doc=new FlowDocument{FontFamily=FontFamily,FontSize=13,FlowDirection=FlowDirection,PagePadding=new(42,42,42,54),ColumnWidth=double.PositiveInfinity,PageWidth=794,PageHeight=1123,Background=UiTheme.Brush(Resources,"Print.Paper"),Foreground=UiTheme.Brush(Resources,"Print.Ink"),TextAlignment=TextAlignment.Left,Tag=title};
+        NumberSubstitution.SetSubstitution(doc,NumberSubstitutionMethod.European);
         var head=new Table{CellSpacing=0,Margin=new(0,0,0,16),BorderBrush=UiTheme.Brush(Resources,"Print.Ink"),BorderThickness=new(0,0,0,1.5)};head.Columns.Add(new(){Width=new(1,GridUnitType.Star)});head.Columns.Add(new(){Width=new(1,GridUnitType.Star)});
         var row=new TableRow();row.Cells.Add(new(Line(company,17,FontWeights.SemiBold)){Padding=new(0,0,12,10)});
         var name=Line(title,20,FontWeights.Medium);name.TextAlignment=TextAlignment.Right;row.Cells.Add(new(name){Padding=new(12,0,0,10)});
@@ -105,7 +106,7 @@ public sealed partial class MainWindow
             {
                 draw.DrawLine(new Pen(line,.5),new(left,top),new(right,top));
                 var count=Words((number+1)+" / "+pages.PageCount,FlowDirection.LeftToRight);draw.DrawText(count,new(rtl?left:right-count.Width,top+5));
-                var name=Words(doc.Tag as string??"",doc.FlowDirection);name.TextAlignment=TextAlignment.Left;draw.DrawText(name,new(rtl?right:left,top+5));
+                var name=Words(doc.Tag as string??"",doc.FlowDirection);draw.DrawText(name,new(rtl?right-name.MaxTextWidth:left,top+5));
             }
             var sheet=new ContainerVisual();sheet.Children.Add(page.Visual);sheet.Children.Add(foot);var printed=new DocumentPage(sheet,page.Size,page.BleedBox,page.ContentBox);printed.PageDestroyed+=(_,_)=>page.Dispose();return printed;
         }

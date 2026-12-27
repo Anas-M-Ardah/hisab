@@ -44,7 +44,7 @@ public sealed partial class MainWindow
         contentViewport.Content=null;body.Margin=new Thickness(0,0,0,commandStrip==null?8:0);footer.Margin=new Thickness(0,footer.Children.Count==0?0:8,0,0);
         var layout=new System.Windows.Controls.Grid{Margin=new Thickness(24,12,24,12),VerticalAlignment=VerticalAlignment.Top};
         layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});layout.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        layout.Children.Add(body);table.MaxHeight=double.PositiveInfinity;table.MinHeight=0;table.BorderThickness=new Thickness(0);Ledger.SetShowsEmpty(table,false);
+        layout.Children.Add(body);table.MaxHeight=double.PositiveInfinity;table.MinHeight=0;table.Margin=new Thickness(0);table.BorderThickness=new Thickness(0);Ledger.SetShowsEmpty(table,false);
         var content=new System.Windows.Controls.Grid();content.Children.Add(table);
         var empty=new TextBlock{Text=route=="item-history"?T("لا توجد حركات مطابقة. جرّب مسح الفلاتر.","No matching activity. Try clearing the filters."):T("لا توجد سجلات لعرضها. غيّر البحث أو أضف سجلًا.","No records to show. Change the search or add a record."),Foreground=muted,FontSize=TypeSize("Body"),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(24),IsHitTestVisible=false};
         var emptyStyle=new Style(typeof(TextBlock));emptyStyle.Setters.Add(new Setter(VisibilityProperty,Visibility.Collapsed));var noRows=new DataTrigger{Binding=new System.Windows.Data.Binding(nameof(ItemsControl.HasItems)){Source=table},Value=false};noRows.Setters.Add(new Setter(VisibilityProperty,Visibility.Visible));emptyStyle.Triggers.Add(noRows);empty.Style=emptyStyle;content.Children.Add(empty);
@@ -138,7 +138,7 @@ public sealed partial class MainWindow
     DataGrid PageTable()=>workspaceTable??body.Children.OfType<DataGrid>().Single();
     FrameworkElement SearchActions(string label,TextBox search,params Button[] actions)
     {
-        var bar=new DockPanel{Margin=new Thickness(0,0,0,4)};var commands=Actions(actions);commands.Margin=new Thickness(24,0,0,0);foreach(var action in actions)action.Margin=new Thickness(0,0,8,4);DockPanel.SetDock(commands,Dock.Right);bar.Children.Add(commands);var field=Field(label,search);field.Margin=new Thickness(0,0,0,4);var place=new System.Windows.Controls.Grid();place.ColumnDefinitions.Add(new ColumnDefinition{MaxWidth=TypeSize("Body")*48});place.Children.Add(field);bar.Children.Add(place);
+        var bar=new DockPanel{Margin=new Thickness(0,0,0,4)};var commands=Actions(actions);commands.Margin=new Thickness(24,0,0,0);foreach(var action in actions)action.Margin=new Thickness(action==actions[0]?0:8,0,0,4);DockPanel.SetDock(commands,Dock.Right);bar.Children.Add(commands);var field=Field(label,search);field.Margin=new Thickness(0,0,0,4);var place=new System.Windows.Controls.Grid();place.ColumnDefinitions.Add(new ColumnDefinition{MaxWidth=TypeSize("Body")*48});place.Children.Add(field);bar.Children.Add(place);
         bar.SizeChanged+=(s,e)=>{bool narrow=bar.ActualWidth<TypeSize("Body")*(actions.Length>2?66:52);DockPanel.SetDock(commands,narrow?Dock.Bottom:Dock.Right);commands.Margin=new Thickness(narrow?0:24,0,0,0);};return bar;
     }
     void BindSelection(DataGrid table,params Button[] actions)
@@ -163,7 +163,7 @@ public sealed partial class MainWindow
     void ArrangeDialog(Window window,StackPanel fields,string title)
     {
         // Forms retain their existing commands and draft guard while chrome stays visible.
-        if(fields.Children.Count>0&&fields.Children[0] is TextBlock heading&&heading.Text==title)fields.Children.RemoveAt(0);
+        if(fields.Children.Count>0&&fields.Children[0] is TextBlock heading&&Ledger.GetText(heading)==title)fields.Children.RemoveAt(0);
         DockPanel layout;
         if(window.Content is DockPanel existing)layout=existing;
         else if(window.Content is ScrollViewer scroll){window.Content=null;layout=new DockPanel();layout.Children.Add(scroll);window.Content=layout;
@@ -176,5 +176,7 @@ public sealed partial class MainWindow
         var label=Text(title,24,true);label.Margin=new Thickness(24,12,24,10);var header=new Border{BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,0,0,1),Child=label};DockPanel.SetDock(header,Dock.Top);layout.Children.Insert(0,header);
         var error=Text("",18);error.Visibility=Visibility.Collapsed;error.FontWeight=FontWeights.SemiBold;error.Foreground=UiTheme.Brush(Resources,"Brush.Danger");error.Background=UiTheme.Brush(Resources,"Brush.Danger.Tint");error.Padding=new Thickness(24,8,24,8);error.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetLiveSetting(error,System.Windows.Automation.AutomationLiveSetting.Assertive);DockPanel.SetDock(error,Dock.Top);layout.Children.Insert(1,error);formErrors[window]=error;window.Closed+=(_,_)=>formErrors.Remove(window);
         window.MaxWidth=Math.Max(500,SystemParameters.WorkArea.Width-32);window.UseLayoutRounding=true;
+        // Opens as tall as its content, up to the screen, and stays the size the user gives it afterwards.
+        double opened=window.ActualHeight;window.SizeToContent=SizeToContent.Height;window.UpdateLayout();window.SizeToContent=SizeToContent.Manual;window.Top=Math.Max(SystemParameters.WorkArea.Top,window.Top+(opened-window.ActualHeight)/2);
     }
 }

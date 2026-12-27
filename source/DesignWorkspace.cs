@@ -23,8 +23,8 @@ public sealed partial class MainWindow
     static bool IsCommandStrip(Border border)=>border.Tag is "commands";
     // Figures share the physical right edge in both languages; headers follow them.
     HorizontalAlignment FigureEdge=>vm.Arabic?HorizontalAlignment.Left:HorizontalAlignment.Right;
-    static readonly HashSet<string> CodeFields=["code","number","date","due_date","expires","created","start","end","quote","invoice","reference","original","due","serial","document","barcode","received","voucher","supplier_warranty","customer_warranty"];
-    static readonly HashSet<string> DateFields=["date","due_date","expires","start","end","original","due","received"];
+    static readonly HashSet<string> CodeFields=["code","number","date","due_date","expires","created","start","end","expected","quote","invoice","reference","original","due","serial","document","barcode","received","voucher","supplier_warranty","customer_warranty"];
+    static readonly HashSet<string> DateFields=["date","due_date","expires","start","end","expected","original","due","received"];
     static readonly HashSet<string> FigureFields=["balance","own","amount","price","qty","reserved","available","incoming","outgoing","amount_text","total","size","onorder","suggested","expected_qty"];
     static readonly HashSet<string> StatusFields=["state","state_text","status"];
     // The red margin rule stands once per table, in front of the first figures.
@@ -41,7 +41,18 @@ public sealed partial class MainWindow
         {
             var cell=new Style(typeof(DataGridCell),column.CellStyle??(Style)FindResource(typeof(DataGridCell)));
             foreach(var kind in new[]{LedgerTotal.Result,LedgerTotal.Final}){var rule=new DataTrigger{Binding=Label(),Value=kind};rule.Setters.Add(new Setter(Ledger.TotalProperty,kind));cell.Triggers.Add(rule);}
+            // A total row can leave a column empty; no figure, no rule.
+            var blank=new DataTrigger{Binding=new Binding("["+column.SortMemberPath[..^8]+"]"),Value=""};blank.Setters.Add(new Setter(Ledger.TotalProperty,LedgerTotal.None));cell.Triggers.Add(blank);
             column.CellStyle=cell;
+        }
+    }
+    // Report columns share the width by how long their words are; figures need one share each.
+    static void FitWords(DataGrid grid,DataTable table)
+    {
+        for(int i=0;i<grid.Columns.Count&&i<table.Columns.Count;i++)
+        {
+            if(grid.Columns[i].SortMemberPath.EndsWith("_numeric"))continue;
+            double longest=table.Rows.Cast<DataRow>().Take(200).Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,4),DataGridLengthUnitType.Star);
         }
     }
     // Section tabs on the binding; the pages of the open section on the paper line beneath it.
