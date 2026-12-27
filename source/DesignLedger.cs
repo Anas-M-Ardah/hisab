@@ -84,7 +84,7 @@ public sealed class StatusToneConverter:IValueConverter
 public sealed class TotalRowConverter:IValueConverter
 {
     static readonly string[] finals=["الإجمالي (الأرصدة","Total (balances",/* the older wording, still inside saved snapshots */"الإجمالي — الأرصدة","Total — balances","الإجمالي الحالي","Current total","إجمالي تقييم المخزون","Total stock valuation","إجمالي الاستلامات","Total unbilled","صافي الربح","Net profit","إجمالي الأصول","Total assets","إجمالي الالتزامات وحقوق","Total liabilities and equity","النقدية آخر الفترة","Closing cash","صافي المخرجات","Net output"];
-    static readonly string[] results=["الإجمالي","إجمالي","Total","مجمل","Gross","الربح التشغيلي","Operating profit","صافي","Net "];
+    static readonly string[] results=["الإجمالي","إجمالي","Total","Jordan worksheet totals","مجمل","Gross","الربح التشغيلي","Operating profit","صافي","Net "];
     public object Convert(object value,Type targetType,object parameter,CultureInfo culture)
     {
         string label=value?.ToString()??"";
@@ -134,7 +134,9 @@ public sealed class FieldRow:Panel
     {
         if(InternalChildren.Count<2)return default;
         var label=InternalChildren[0];var field=InternalChildren[1];
-        beside=double.IsFinite(available.Width)&&available.Width>=Unit*26;labelWidth=beside?Math.Min(Unit*12.5,available.Width*.32):available.Width;
+        beside=double.IsFinite(available.Width)&&available.Width>=Unit*26;
+        // A full-width row measures its label like the two-column rows around it, so every field starts on the same edge.
+        double column=available.Width>=Unit*52+FormGrid.Gutter?(available.Width-FormGrid.Gutter)/2:available.Width;labelWidth=beside?Math.Min(Unit*12.5,column*.32):available.Width;
         label.Measure(new(beside?Math.Max(0,labelWidth-Unit):labelWidth,double.PositiveInfinity));
         field.Measure(new(beside?available.Width-labelWidth:available.Width,double.PositiveInfinity));
         return beside?new(labelWidth+field.DesiredSize.Width,Math.Max(label.DesiredSize.Height,field.DesiredSize.Height)):new(Math.Max(label.DesiredSize.Width,field.DesiredSize.Width),label.DesiredSize.Height+4+field.DesiredSize.Height);
@@ -146,10 +148,10 @@ public sealed class FieldRow:Panel
         if(beside)
         {
             double line=Math.Min(final.Height,Math.Max(LineHeight,label.DesiredSize.Height));label.Arrange(new(0,Math.Max(0,(line-label.DesiredSize.Height)/2),Math.Max(0,labelWidth-Unit),label.DesiredSize.Height));
-            // The field keeps its own height and shares a centre line with its label, however tall the row is.
-            double height=Math.Min(final.Height,field.DesiredSize.Height);field.Arrange(new(labelWidth,Math.Clamp((label.DesiredSize.Height-LineHeight)/2,0,Math.Max(0,final.Height-height)),Math.Max(0,final.Width-labelWidth),height));
+            // The field keeps its own height and starts at the top of the row, so neighbouring fields line up whatever their labels do.
+            field.Arrange(new(labelWidth,0,Math.Max(0,final.Width-labelWidth),Math.Min(final.Height,field.DesiredSize.Height)));
         }
-        else{label.Arrange(new(0,0,final.Width,label.DesiredSize.Height));double top=label.DesiredSize.Height+4;field.Arrange(new(0,top,final.Width,Math.Max(0,final.Height-top)));}
+        else{label.Arrange(new(0,0,final.Width,label.DesiredSize.Height));double top=label.DesiredSize.Height+4;field.Arrange(new(0,top,final.Width,Math.Min(Math.Max(0,final.Height-top),field.DesiredSize.Height)));}
         return final;
     }
 }
@@ -177,7 +179,7 @@ public sealed class PickerStack:StackPanel
 // Two equal columns of fields with a clear gutter, one column in a narrow window. Hidden fields leave no hole.
 public sealed class FormGrid:Panel
 {
-    const double Gutter=32;
+    public const double Gutter=32;
     public double Unit{get;init;}=16;
     int Columns(double width)=>double.IsFinite(width)&&width<Unit*38?1:2;
     IEnumerable<UIElement[]> Rows(int columns)=>InternalChildren.Cast<UIElement>().Where(c=>c.Visibility!=Visibility.Collapsed).Chunk(columns);

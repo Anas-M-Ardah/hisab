@@ -61,3 +61,8 @@ Highest on the first four principles, and its signature (red margin rule, green 
 - Only buttons the app already tied to the selected row are disabled until a row is selected. Tying more of them would be a behaviour change.
 - Printed page: a signature follows the last table, so cheque lines and stock lines now come before the note, signature and seal.
 - Process slip: Theme.xaml was once rewritten through a shell heredoc, which AGENT-NOTES forbids for source files. The file was checked afterwards (no BOM, as before; clean line endings; Arabic text identical; no replacement or hidden bidi characters) and kept. Every other source edit used exact-string edits.
+- Wording: the long dash was removed from editable text as its own commit, following DASH-MAP.md. TotalRowConverter still recognises the old "Total" label because report snapshots saved earlier keep the text they were saved with.
+- Form label edge: labels in full-width rows used to be wider than in two-column rows, so fields missed each other by 43 px. All rows of a wide form now share one label width.
+- Tried and removed: re-sharing star column widths when a table changes size. The empty space it was meant to fix appears only in preview images taken before WPF finishes its deferred column pass (main trial, child trial, filtered stock; the baseline images show it too), so the code did nothing for users.
+- Skipped, needs new calculation: a net amount per line in the invoice form. Skipped, needs changed behaviour: tying more strip commands to the selected row.
+- Not possible in WPF flow documents without a custom paginator: repeating the table head on each printed page. The page foot carries the document name and page number instead.

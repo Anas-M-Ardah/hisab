@@ -31,7 +31,6 @@ The interface is a bound ledger: a dark green binding, a white ruled sheet, and 
 | Brush.Danger + Tint | #A0221B on #FBE3E0 | Cancelled, bounced, error, destructive command |
 | Brush.Info + Tint | #1D526E on #DEECF4 | Sent, issued, active |
 | Brush.Neutral + Tint | #44534C on #E5EBE7 | Posted, draft, closed |
-
 | Print.Paper, Ink, Soft, Line | #FFFFFF, #15241E, #485A51, #B9C7BF | Printed pages only: paper stays white and ink dark whatever the screen theme |
 
 Windows high contrast maps every Brush.* to system colours in UiTheme.cs. Print.* is not mapped on purpose. No large area is pure white with pure black text: the sheet is #FCFEFC and the ink #15241E.
@@ -53,7 +52,7 @@ Windows high contrast maps every Brush.* to system colours in UiTheme.cs. Print.
 Focus on Primary is only 1.51, so the focus ring never touches the button: it is drawn outside with a gap.
 
 ## Type
-IBM Plex Sans Arabic 1.1.0 (SIL OFL 1.1, ThirdParty/IBM-PLEX-OFL.txt), weights 400, 500, 600, 700 (body 400, headers, buttons and the money that matters 500, titles and final totals 600), embedded as Resources, falling back to Segoe UI. All Western digits are 0.6 em wide in every weight, so figures are tabular without a font feature. Never letter-space Arabic. Never set Arabic in capitals or italics.
+IBM Plex Sans Arabic 1.1.0 (SIL OFL 1.1, ThirdParty/IBM-PLEX-OFL.txt), weights 400, 500, 600, 700 (body 400, headers, buttons and the money that matters 500, titles and final totals 600), embedded as Resources, falling back to Segoe UI. All Western digits are 0.6 em wide in every weight, so figures are tabular without a font feature. The interface and the printed page show Western digits in both languages; digits typed inside a fixed sentence stay as written. Never letter-space Arabic. Never set Arabic in capitals or italics.
 
 Every size is a ratio of the user's saved text size (14 to 28, default 20).
 
@@ -76,14 +75,17 @@ Spacing 4, 8, 12, 16, 24, 32. Corners 4 on controls and surfaces. Control.Height
 - **Command strip.** Commands for the selected row are quiet buttons on a strip joined to the top of its table. The buttons the app already ties to the selection stay disabled until a row is selected; the others behave as before.
 - **Table.** Head and rows share an edge. Text starts at the reading edge; figures end at the physical right in both languages. A red rule stands before the first money column. Rows are divided by one hairline. Money and codes never wrap or end in dots. The scrollbar has its own gutter. An empty table says so.
 - **Totals.** Label and figure on one line, figures share an edge, single rule above a result, double rule under the final one.
-- **Fields.** Hairlines at rest with a slightly darker bottom line; the line thickens and turns green only where the cursor is. Labels sit beside the field when there is room, above it when not. Read-only is sunken. Dates read yyyy-MM-dd.
+- **Fields.** Hairlines at rest with a slightly darker bottom line; the line thickens and turns green only where the cursor is. Labels sit beside the field when there is room, above it when not. In a wide form every field starts on the same edge: a full-width row measures its label like the two-column rows around it, and a long label wraps instead of pushing its field. Read-only is sunken. Dates read yyyy-MM-dd.
 - **Checkbox.** Square; the tick is never mirrored.
 - **Status.** Soft tint, strong text, and always the word.
-- **Dialog.** Title at the top, fields in the middle, a footer band with totals at the start and actions at the end. The primary is always the outermost. Errors appear under the title as a danger band.
+- **Dialog.** Opens as tall as its content, up to the screen, then keeps the size the user gives it. Title at the top, fields in the middle, a footer band with totals at the start and actions at the end. The primary is always the outermost. Errors appear under the title as a danger band.
 - **Bidi.** Codes, dates, ranges and amounts are separate left-to-right runs when shown. Stored values, exports and searches never change.
 
 ## Print
 A4, letterhead with company and logo opposite the document name and number, one ink rule, party and facts side by side, table, totals block with single and double rules, terms, signature line, document name and page x / y at the foot of every page. WPF flow documents do not repeat a table head, so the foot carries the document name instead. Works without a logo and without colour.
+
+## Wording
+No long dash. Use a colon, comma, full stop or brackets. A cell with no value shows "-". Number ranges keep the short dash (1–30).
 
 ## Do not
 Sidebar with blue, gradients, blur, glow, pills everywhere, cards in a grid, a coloured stripe on every card, oversized figures, icons without words, red as decoration, total rules on anything that is not a total, zebra stripes, centred text in tables, raw colours in C#.

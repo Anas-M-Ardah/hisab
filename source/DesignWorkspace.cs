@@ -52,7 +52,7 @@ public sealed partial class MainWindow
         for(int i=0;i<grid.Columns.Count&&i<table.Columns.Count;i++)
         {
             if(grid.Columns[i].SortMemberPath.EndsWith("_numeric"))continue;
-            double longest=table.Rows.Cast<DataRow>().Take(200).Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,4),DataGridLengthUnitType.Star);
+            double longest=table.Rows.Cast<DataRow>().Take(200).Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,3),DataGridLengthUnitType.Star);
         }
     }
     // Section tabs on the binding; the pages of the open section on the paper line beneath it.
