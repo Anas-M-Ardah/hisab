@@ -6,6 +6,7 @@ Theme.xaml holds the colour, type and shape tokens and every control template. U
 
 Layout
 Section tabs run along the top and the pages of the open section sit on the line beneath them. Every route that existed before is still reachable. A data page is title, search and creation, the command strip for the selected row, then the table, which fills the window. Table text never falls below 14. Row height is max(36, 2 x text size); account organizer rows never go below 40. Forms put the label beside the field when there is room and above it when there is not, and end in one footer band: totals at the start, commands at the end, the primary outermost.
+When a table is too narrow for its columns, the less important ones move to a second line inside each row, with their names, and the headings show the same second line. Names wrap in full, figures stay on one line, and nothing scrolls sideways. The columns come back when there is room.
 
 Type
 IBM Plex Sans Arabic 1.1.0 (SIL OFL 1.1, ThirdParty/IBM-PLEX-OFL.txt), embedded as Resources, with Segoe UI as the fallback. Its Western digits all have the same width. Display uses Western digits in both languages.

@@ -42,6 +42,7 @@ public sealed partial class MainWindow
     // The red margin rule stands once per table, in front of the first figures.
     void RuleBefore(DataGridColumn column)
     {
+        column.SetValue(Ledger.RuledProperty,true);
         var cell=new Style(typeof(DataGridCell),column.CellStyle??(Style)FindResource(typeof(DataGridCell)));cell.Setters.Add(new Setter(Ledger.MarginProperty,true));column.CellStyle=cell;
         var header=new Style(typeof(DataGridColumnHeader),column.HeaderStyle??(Style)FindResource(typeof(DataGridColumnHeader)));header.Setters.Add(new Setter(Ledger.MarginProperty,true));column.HeaderStyle=header;
     }
@@ -78,7 +79,7 @@ public sealed partial class MainWindow
     {
         var values=table.Rows.Cast<DataRow>().Select(r=>r[column.SortMemberPath]?.ToString()??"").Where(v=>v.Length>0).ToList();
         if(values.Count==0||!values.All(v=>decimal.TryParse(v,System.Globalization.NumberStyles.Number,System.Globalization.CultureInfo.InvariantCulture,out _)))return;
-        text.Setters.Add(new Setter(FrameworkElement.FlowDirectionProperty,FlowDirection.LeftToRight));text.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));
+        text.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.NoWrap));text.Setters.Add(new Setter(FrameworkElement.FlowDirectionProperty,FlowDirection.LeftToRight));text.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));
         var header=new Style(typeof(DataGridColumnHeader),column.HeaderStyle);header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,arabic?HorizontalAlignment.Left:HorizontalAlignment.Right));column.HeaderStyle=header;
     }
     // A heading that names a period breaks once, after the arrow, wherever there is room for that.
@@ -88,64 +89,8 @@ public sealed partial class MainWindow
     }
     // Headings and status words follow the text size of the table they stand in.
     static Binding TableText()=>new("FontSize"){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGrid),1)};
-    // Every column keeps room for its longest figure, code or word. When a large text size leaves too little, this table's text eases down, never below 14.
-    void FitColumns(DataGrid grid)
-    {
-        double natural=grid.FontSize,fitted=-1;bool waiting=false;var trimmed=new Dictionary<DataGridColumn,double>();
-        double Wide(IEnumerable<string> texts,FontWeight weight)
-        {
-            var typeface=new System.Windows.Media.Typeface(FontFamily,FontStyles.Normal,weight,FontStretches.Normal);double dpi=System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            double Exact(string t)=>new System.Windows.Media.FormattedText(t,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,typeface,natural,System.Windows.Media.Brushes.Black,dpi).Width;
-            // The sum of the letters ranks every text cheaply; joined Arabic is narrower than its letters, so the best few are measured for real.
-            var letters=new Dictionary<char,double>();double Rough(string t){double sum=0;foreach(char c in t){if(!letters.TryGetValue(c,out double width))letters[c]=width=Exact(c.ToString());sum+=width;}return sum;}
-            return texts.Distinct().OrderByDescending(Rough).Take(24).Select(Exact).DefaultIfEmpty(0).Max();
-        }
-        static IEnumerable<string> Words(IEnumerable<string> texts)=>texts.SelectMany(t=>t.Replace(" / ","_/ ").Split(' ',StringSplitOptions.RemoveEmptyEntries));
-        void Fit()
-        {
-            waiting=false;if(!grid.IsLoaded||grid.ActualWidth<100)return;
-            var columns=grid.Columns.Where(c=>c.Visibility==Visibility.Visible).ToList();
-            var rows=grid.Items.OfType<DataRowView>().ToList();var texts=new double[columns.Count];var chrome=new double[columns.Count];
-            var total=new TotalRowConverter();var weight=rows.Any(r=>total.Convert(r[0],typeof(LedgerTotal),"",System.Globalization.CultureInfo.InvariantCulture) is not LedgerTotal.None)?FontWeights.SemiBold:FontWeights.Medium;
-            // First with dates beside their document numbers and periods on two lines; when that does not fit, those may wrap as well.
-            void Measure(bool roomy){for(int i=0;i<columns.Count;i++)
-            {
-                // The account outline draws its own first column and knows how much room it needs.
-                string path=columns[i].SortMemberPath;if(string.IsNullOrEmpty(path)){chrome[i]=columns[i].MinWidth;continue;}bool numeric=path.EndsWith("_numeric");string field=numeric?path[..^8]:path;
-                var values=rows.Count>0&&rows[0].Row.Table.Columns.Contains(field)?rows.Select(r=>r[field]?.ToString()??"").Where(t=>t.Length>0).ToList():[];
-                bool whole=numeric||FigureFields.Contains(field)||StatusFields.Contains(field)||CodeFields.Contains(field)&&values.All(t=>t.Length<=16)||roomy&&values.Count>0&&values.All(t=>t.Length<=24)&&values.Count(t=>t.Any(char.IsAsciiDigit))*2>values.Count;
-                texts[i]=Math.Max(Wide(whole?values:Words(values),weight),Wide(HeadParts(columns[i].Header?.ToString()??"",roomy),FontWeights.Medium));chrome[i]=StatusFields.Contains(field)?42:26;
-            }}
-            double Share()=>(grid.ActualWidth-26-chrome.Sum())/Math.Max(1,texts.Sum());
-            Measure(true);if(Share()<1)Measure(false);double share=Share(),size=share>=1?natural:Math.Max(Math.Min(14,natural),Math.Floor(natural*share*2)/2);
-            // At the smallest text the cells give up a little side padding before the table scrolls sideways.
-            if(texts.Sum()*size/natural+chrome.Sum()>grid.ActualWidth-26){grid.Resources["Table.Cell"]=new Thickness(8,5,8,5);grid.Resources["Table.Head"]=new Thickness(8,7,8,7);for(int i=0;i<columns.Count;i++)if(!string.IsNullOrEmpty(columns[i].SortMemberPath))chrome[i]-=8;}
-            else{grid.Resources.Remove("Table.Cell");grid.Resources.Remove("Table.Head");}
-            if(grid.FontSize!=size)grid.FontSize=size;for(int i=0;i<columns.Count;i++)columns[i].MinWidth=Math.Ceiling(texts[i]*size/natural+chrome[i]);
-            // WPF keeps the old shares when a minimum changes; setting each share again makes it divide the width afresh.
-            foreach(var (column,part) in trimmed)column.Width=new DataGridLength(part,DataGridLengthUnitType.Star);trimmed.Clear();
-            var stars=columns.Where(c=>c.Width.IsStar).Select(c=>(Column:c,Part:c.Width.Value)).ToList();foreach(var (column,_) in stars)column.Width=new DataGridLength(column.MinWidth);
-            foreach(var (column,part) in stars)column.Width=new DataGridLength(part,DataGridLengthUnitType.Star);
-            grid.Dispatcher.BeginInvoke(()=>Trim(columns),System.Windows.Threading.DispatcherPriority.Background);
-            // Fixed columns take their measured width once for each window width, so a column the user drags stays where it is.
-            if(fitted==grid.ActualWidth)return;fitted=grid.ActualWidth;foreach(var column in columns.Where(c=>c.Width.IsAbsolute))column.Width=new DataGridLength(column.MinWidth+Math.Clamp(grid.ActualWidth*.02,0,24));
-        }
-        // A scrollbar that appears late can leave the shares a little too wide; the columns with room to spare give that back.
-        void Trim(List<DataGridColumn> columns)
-        {
-            if(!grid.IsLoaded||Descendants<ScrollViewer>(grid).FirstOrDefault() is not {ViewportWidth:>0} view)return;
-            // Minimum widths beyond the table's edge need the sideways scrollbar, whatever was decided before they were known.
-            if(grid.HorizontalScrollBarVisibility==ScrollBarVisibility.Disabled&&columns.Sum(c=>c.MinWidth)>view.ViewportWidth+1){grid.HorizontalScrollBarVisibility=ScrollBarVisibility.Auto;grid.MaxHeight+=14;return;}
-            double over=columns.Sum(c=>c.ActualWidth)-view.ViewportWidth;if(over<1)return;
-            // All shares become fixed together: WPF hands the width given up by one column to those that still share.
-            var widths=columns.Select(c=>(Column:c,Width:c.ActualWidth)).OrderByDescending(c=>c.Width-c.Column.MinWidth).ToList();
-            foreach(var (column,width) in widths){double give=Math.Clamp(width-column.MinWidth,0,over);over-=give;if(column.Width.IsStar)trimmed[column]=column.Width.Value;else if(give==0)continue;column.Width=new DataGridLength(width-give);}
-        }
-        void Later(){if(waiting)return;waiting=true;grid.Dispatcher.BeginInvoke(Fit,System.Windows.Threading.DispatcherPriority.Loaded);}
-        grid.Loaded+=(_,_)=>Fit();grid.SizeChanged+=(_,e)=>{if(e.WidthChanged)Later();};((System.Collections.Specialized.INotifyCollectionChanged)grid.Items).CollectionChanged+=(_,_)=>Later();
-    }
-    // A report uses the window down to its last whole row, and scrolls sideways only when its columns really do not fit.
-    void FitRows(DataGrid grid)
+    // A report uses the window down to its last whole row.
+    void FitRows(LedgerGrid grid)
     {
         bool fitting=false;
         void Fit()
@@ -153,15 +98,16 @@ public sealed partial class MainWindow
             if(fitting||!grid.IsLoaded||!contentViewport.IsAncestorOf(grid)||grid.Items.Count==0)return;fitting=true;
             try
             {
-                grid.HorizontalScrollBarVisibility=grid.Columns.Sum(c=>c.MinWidth)+16<grid.ActualWidth?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
                 // Only the page margin stays free beneath the last row.
-                grid.Margin=new(0);double line=(double)Resources["Row.Height"],top=grid.TranslatePoint(new(0,0),contentViewport).Y+contentViewport.VerticalOffset,room=Math.Max(line*5,contentViewport.ViewportHeight-top-body.Margin.Bottom);
+                grid.Margin=new(0);double line=(double)Resources["Row.Height"],top=grid.TranslatePoint(new(0,0),contentViewport).Y+contentViewport.VerticalOffset,room=contentViewport.ViewportHeight-top-body.Margin.Bottom;
+                // A table that starts too low takes what the window can show once the page is scrolled to it.
+                if(room<line*(grid.Folded.Count>0?10:6))room=Math.Max(line*5,Math.Min(contentViewport.ViewportHeight-24,line*(grid.Folded.Count>0?12:8)));
                 // When only a few rows would be left over, all of them are shown and the page itself scrolls.
                 if(grid.Items.Count<=30){grid.MaxHeight=double.PositiveInfinity;grid.UpdateLayout();if(grid.ActualHeight<=room+line*3.5)return;}
                 grid.MaxHeight=room;grid.UpdateLayout();if(grid.ItemContainerGenerator.ContainerFromIndex(0) is not DataGridRow first)return;
                 double used=first.TranslatePoint(new(0,0),grid).Y;int row=0;
                 for(;row<grid.Items.Count&&grid.ItemContainerGenerator.ContainerFromIndex(row) is DataGridRow next&&used+next.ActualHeight+1<=room;row++)used+=next.ActualHeight;
-                if(row>0&&grid.HorizontalScrollBarVisibility==ScrollBarVisibility.Disabled)grid.MaxHeight=used+1;
+                if(row>0)grid.MaxHeight=used+1;
             }
             finally{fitting=false;}
         }

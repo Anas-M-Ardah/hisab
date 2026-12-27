@@ -48,11 +48,11 @@ public sealed partial class MainWindow
         var content=new System.Windows.Controls.Grid();content.Children.Add(table);
         var empty=new TextBlock{Text=route=="item-history"?T("لا توجد حركات مطابقة. جرّب مسح الفلاتر.","No matching activity. Try clearing the filters."):T("لا توجد سجلات لعرضها. غيّر البحث أو أضف سجلًا.","No records to show. Change the search or add a record."),Foreground=muted,FontSize=TypeSize("Body"),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Top,Margin=new Thickness(24),IsHitTestVisible=false};
         // The message stands right beneath the headings, so a short window never cuts it.
-        table.Loaded+=(s,e)=>{if(table.Template.FindName("DG_ScrollViewer",table) is not ScrollViewer view||view.Template.FindName("PART_ColumnHeadersPresenter",view) is not FrameworkElement head)return;void Place()=>empty.Margin=new Thickness(24,head.ActualHeight+12,24,8);head.SizeChanged+=(a,b)=>Place();Place();};
+        table.Loaded+=(s,e)=>{if(table.Template.FindName("DG_ScrollViewer",table) is not ScrollViewer view||view.Template.FindName("heads",view) is not FrameworkElement head)return;void Place()=>empty.Margin=new Thickness(24,head.ActualHeight+12,24,8);head.SizeChanged+=(a,b)=>Place();Place();};
         var emptyStyle=new Style(typeof(TextBlock));emptyStyle.Setters.Add(new Setter(VisibilityProperty,Visibility.Collapsed));var noRows=new DataTrigger{Binding=new System.Windows.Data.Binding(nameof(ItemsControl.HasItems)){Source=table},Value=false};noRows.Setters.Add(new Setter(VisibilityProperty,Visibility.Visible));emptyStyle.Triggers.Add(noRows);empty.Style=emptyStyle;content.Children.Add(empty);
         var surface=new Border{Background=UiTheme.Brush(Resources,"Brush.Surface"),BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(1),Child=TableSurface(table,content)};
         System.Windows.Controls.Grid.SetRow(surface,1);layout.Children.Add(surface);System.Windows.Controls.Grid.SetRow(footer,2);layout.Children.Add(footer);
-        surface.MinHeight=(double)Resources["Row.Height"]*4+TypeSize("Table")*6;
+        surface.MinHeight=(double)Resources["Row.Height"]*5+TypeSize("Table")*6;
         var scroll=new ScrollViewer{Content=layout,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled};
         scroll.Resources[typeof(System.Windows.Controls.Primitives.ScrollBar)]=FindResource("FormScrollBar");
         // The page fills the window exactly; only when the window is too short does it scroll as a whole.
@@ -71,8 +71,8 @@ public sealed partial class MainWindow
             var front=new DataTrigger{Binding=State(),Value=name};front.Setters.Add(new Setter(TextBlock.ForegroundProperty,UiTheme.Brush(Resources,"Brush."+name)));word.Triggers.Add(front);
         }
         badge.SetValue(FrameworkElement.StyleProperty,chrome);
-        var text=new FrameworkElementFactory(typeof(TextBlock));text.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetBinding(TextBlock.ToolTipProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetValue(FrameworkElement.StyleProperty,word);text.SetValue(TextBlock.FontWeightProperty,FontWeights.Medium);text.SetBinding(TextBlock.FontSizeProperty,TableText());text.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);badge.AppendChild(text);
-        return new DataGridTemplateColumn{Header=label,HeaderStyle=header,SortMemberPath=field,Width=new DataGridLength(width,DataGridLengthUnitType.Star),MinWidth=Math.Max(HeaderWord(label,TypeSize("Label")),TypeSize("Label")*6.5),CellTemplate=new DataTemplate{VisualTree=badge}};
+        var text=new FrameworkElementFactory(typeof(TextBlock));text.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetBinding(TextBlock.ToolTipProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetValue(FrameworkElement.StyleProperty,word);text.SetValue(TextBlock.FontWeightProperty,FontWeights.Medium);text.SetBinding(TextBlock.FontSizeProperty,TableText());badge.AppendChild(text);
+        return new DataGridTemplateColumn{Header=label,HeaderStyle=header,SortMemberPath=field,ClipboardContentBinding=new Binding("["+field+"]"),Width=new DataGridLength(width,DataGridLengthUnitType.Star),MinWidth=Math.Max(HeaderWord(label,TypeSize("Label")),TypeSize("Label")*6.5),CellTemplate=new DataTemplate{VisualTree=badge}};
     }
     FrameworkElement TableSurface(DataGrid table,FrameworkElement content)
     {
@@ -84,26 +84,27 @@ public sealed partial class MainWindow
 
     static readonly HashSet<string> NumericPaths=new(){"Qty","Price","Discount","Amount","Quantity","Cost","AmountText","DebitText","CreditText","amount_text","."};
     // Line-item tables inside forms: scale with the saved text size, align figures, and hand the mouse wheel back to the form when the table has nothing left to scroll.
-    void StyleEditorGrid(DataGrid grid,int visibleRows=3)
+    void StyleEditorGrid(LedgerGrid grid,int visibleRows=3)
     {
         double row=(double)Resources["Row.Height"];bool ruled=false;
-        grid.FontSize=TypeSize("Table");grid.RowHeight=row;grid.MinColumnWidth=95;grid.Height=grid.MinHeight=row*visibleRows+TypeSize("Table")*2.6;grid.Margin=new Thickness(0,0,0,16);
+        // Rows grow with their names, and the table grows a little with its rows before it scrolls.
+        grid.FontSize=TypeSize("Table");grid.RowHeight=double.NaN;grid.MinRowHeight=row;grid.MinColumnWidth=48;grid.Height=double.NaN;grid.MinHeight=row*visibleRows+TypeSize("Table")*2.6;grid.MaxHeight=grid.MinHeight*1.5;grid.Margin=new Thickness(0,0,0,16);
         foreach(var column in grid.Columns.OfType<DataGridTextColumn>())
         {
             var path=(column.Binding as Binding)?.Path.Path.Trim('[',']');
             if(path==null||!NumericPaths.Contains(path))
             {
-                var plain=new Style(typeof(TextBlock));plain.Setters.Add(new Setter(MarginProperty,new Thickness(12,0,12,0)));plain.Setters.Add(new Setter(VerticalAlignmentProperty,VerticalAlignment.Center));plain.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));if(column.Binding!=null)plain.Setters.Add(new Setter(ToolTipProperty,column.Binding));
+                var plain=new Style(typeof(TextBlock));plain.Setters.Add(new Setter(MarginProperty,new DynamicResourceExtension("Table.Cell")));plain.Setters.Add(new Setter(VerticalAlignmentProperty,VerticalAlignment.Center));plain.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.Wrap));if(column.Binding!=null)plain.Setters.Add(new Setter(ToolTipProperty,column.Binding));
                 if(path is "Number" or "Due" or "voucher" or "invoice" or "date"){plain.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));plain.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,vm.Arabic?TextAlignment.Right:TextAlignment.Left));column.MinWidth=TypeSize("Table")*8.5;}
                 column.ElementStyle=plain;continue;
             }
             if(path is "Qty" or "Price" or "Discount"&&column.Binding is Binding binding){binding.StringFormat="N3";binding.ConverterCulture=CultureInfo.InvariantCulture;}
-            var cell=new Style(typeof(TextBlock));cell.Setters.Add(new Setter(MarginProperty,new Thickness(12,0,12,0)));cell.Setters.Add(new Setter(VerticalAlignmentProperty,VerticalAlignment.Center));cell.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));cell.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));cell.Setters.Add(new Setter(System.Windows.Documents.Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular));
+            var cell=new Style(typeof(TextBlock));cell.Setters.Add(new Setter(MarginProperty,new DynamicResourceExtension("Table.Cell")));cell.Setters.Add(new Setter(VerticalAlignmentProperty,VerticalAlignment.Center));cell.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));cell.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));cell.Setters.Add(new Setter(System.Windows.Documents.Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular));
             column.ElementStyle=cell;
             var header=new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader),(Style)FindResource(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader)));header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,FigureEdge));column.HeaderStyle=header;
             if(!ruled){ruled=true;RuleBefore(column);}
         }
-        ForwardWheel(grid);
+        ForwardWheel(grid);FitColumns(grid);
     }
     // Report columns arrive as plain text; right-align and numerically sort every column after the first whose cells are all figures.
     void AlignFigures(DataGrid grid,System.Data.DataTable table)
@@ -114,7 +115,7 @@ public sealed partial class MainWindow
             if(grid.Columns[i] is not DataGridTextColumn column)continue;
             var cells=table.Rows.Cast<System.Data.DataRow>().Select(r=>r[i]?.ToString()).Where(v=>!string.IsNullOrWhiteSpace(v)).ToList();
             if(cells.Count==0||!cells.All(v=>decimal.TryParse(v,NumberStyles.Number,CultureInfo.InvariantCulture,out _)))continue;
-            var cell=new Style(typeof(TextBlock),column.ElementStyle);cell.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));cell.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));cell.Setters.Add(new Setter(System.Windows.Documents.Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular));
+            var cell=new Style(typeof(TextBlock),column.ElementStyle);cell.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.NoWrap));cell.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));cell.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));cell.Setters.Add(new Setter(System.Windows.Documents.Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular));
             var header=new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader),column.HeaderStyle);header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,FigureEdge));
             column.ElementStyle=cell;column.HeaderStyle=header;column.SortMemberPath=table.Columns[i].ColumnName+"_numeric";
             if(!ruled){ruled=true;RuleBefore(column);}

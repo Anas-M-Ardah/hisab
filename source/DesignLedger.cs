@@ -217,7 +217,7 @@ public sealed class PickerStack:StackPanel
 {
     const double Gap=8;
     public double Unit{get;init;}=16;
-    bool Beside(double width)=>double.IsFinite(width)&&width>=Unit*26&&InternalChildren.Count==2;
+    bool Beside(double width)=>double.IsFinite(width)&&width>=Unit*30&&InternalChildren.Count==2;
     protected override Size MeasureOverride(Size available)
     {
         double first=available.Width*.42,width=0,height=0;
@@ -302,12 +302,29 @@ public sealed class LedgerFooter:Border
     public LedgerFooter(UIElement? totals,IEnumerable<Button> buttons)
     {
         BorderThickness=new(0,1,0,0);Padding=new(24,8,24,8);SetResourceReference(BackgroundProperty,"Brush.Head");SetResourceReference(BorderBrushProperty,"Brush.Divider");
-        var layout=new DockPanel();DockPanel.SetDock(commands,Dock.Right);layout.Children.Add(commands);layout.Children.Add(totals??new Border());Child=layout;
+        Child=new Band(totals??new Border(),commands);
         foreach(var button in buttons)Add(button);
     }
     public IEnumerable<Button> Buttons=>commands.Children.OfType<Button>();
     public void Add(Button button,bool first=false)
     {
         button.Margin=new(8,4,0,4);button.HorizontalAlignment=HorizontalAlignment.Stretch;if(first)commands.Children.Insert(0,button);else commands.Children.Add(button);
+    }
+    // One line while both fit; otherwise the totals stand above the commands, so no figure is cut.
+    sealed class Band:Panel
+    {
+        public Band(UIElement totals,UIElement commands){Children.Add(totals);Children.Add(commands);}
+        protected override Size MeasureOverride(Size room)
+        {
+            foreach(UIElement child in Children){child.Measure(new(double.PositiveInfinity,double.PositiveInfinity));if(child.DesiredSize.Width>room.Width)child.Measure(new(room.Width,double.PositiveInfinity));}
+            Size a=Children[0].DesiredSize,b=Children[1].DesiredSize;return a.Width+b.Width<=room.Width?new(a.Width+b.Width,Math.Max(a.Height,b.Height)):new(Math.Max(a.Width,b.Width),a.Height+b.Height);
+        }
+        protected override Size ArrangeOverride(Size room)
+        {
+            Size a=Children[0].DesiredSize,b=Children[1].DesiredSize;
+            if(a.Width+b.Width<=room.Width){Children[0].Arrange(new(0,0,room.Width-b.Width,room.Height));Children[1].Arrange(new(room.Width-b.Width,0,b.Width,room.Height));}
+            else{Children[0].Arrange(new(0,0,room.Width,a.Height));Children[1].Arrange(new(0,a.Height,room.Width,Math.Max(0,room.Height-a.Height)));}
+            return room;
+        }
     }
 }

@@ -8,6 +8,12 @@ namespace Hisab;
 // The printed page: letterhead, facts, ruled tables and a totals block. It must read on A4 in black and white.
 public sealed partial class MainWindow
 {
+    // The printed page on screen. In a narrow window the whole page is drawn smaller instead of scrolling sideways.
+    static FlowDocumentScrollViewer PageView(FlowDocument doc,double height)
+    {
+        var view=new FlowDocumentScrollViewer{Document=doc,Height=height,IsToolBarVisible=false,MinZoom=40};
+        view.SizeChanged+=(_,e)=>{if(e.WidthChanged)view.Zoom=Math.Clamp(Math.Floor((view.ActualWidth-20)/doc.PageWidth*100),40,100);};return view;
+    }
     FlowDocument Page(string title,string company)
     {
         var doc=new FlowDocument{FontFamily=FontFamily,FontSize=13,FlowDirection=FlowDirection,PagePadding=new(42,66,42,54),ColumnWidth=double.PositiveInfinity,PageWidth=794,PageHeight=1123,Background=UiTheme.Brush(Resources,"Print.Paper"),Foreground=UiTheme.Brush(Resources,"Print.Ink"),TextAlignment=TextAlignment.Left,Tag=title};
@@ -139,7 +145,7 @@ public sealed partial class MainWindow
             // Codes and dates keep their order here too, so the words are laid out as runs.
             TextBlock Words(string text,double width,double size,bool physicalRight)
             {
-                var block=new TextBlock{FontFamily=doc.FontFamily,FontSize=size,FlowDirection=doc.FlowDirection,TextAlignment=physicalRight==rtl?TextAlignment.Left:TextAlignment.Right,TextTrimming=TextTrimming.CharacterEllipsis};block.Inlines.AddRange(Ledger.Runs(text));
+                var block=new TextBlock{FontFamily=doc.FontFamily,FontSize=size,FlowDirection=doc.FlowDirection,TextAlignment=physicalRight==rtl?TextAlignment.Left:TextAlignment.Right,TextWrapping=TextWrapping.Wrap};block.Inlines.AddRange(Ledger.Runs(text));
                 block.Width=width;return block;
             }
             void Place(TextBlock block,double x,double y){block.Measure(new(block.Width,double.PositiveInfinity));block.Arrange(new(x,y,block.Width,block.DesiredSize.Height));sheet.Children.Add(block);}
