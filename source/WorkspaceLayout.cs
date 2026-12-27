@@ -44,10 +44,9 @@ public sealed partial class MainWindow
         contentViewport.Content=null;body.Margin=new Thickness(0);
         var layout=new System.Windows.Controls.Grid{Margin=new Thickness(24,16,24,16),VerticalAlignment=VerticalAlignment.Top};
         layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});layout.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        layout.Children.Add(body);table.MaxHeight=double.PositiveInfinity;table.MinHeight=0;table.BorderThickness=new Thickness(0);table.Background=Brushes.Transparent;TableUi.SetEmptyText(table,"");
+        layout.Children.Add(body);table.MaxHeight=double.PositiveInfinity;table.MinHeight=0;table.BorderThickness=new Thickness(0);table.Background=Brushes.Transparent;
+        TableUi.SetEmptyText(table,route=="item-history"?T("لا توجد حركات مطابقة. جرّب مسح الفلاتر.","No matching activity. Try clearing the filters."):T("لا توجد سجلات لعرضها. غيّر البحث أو أضف سجلًا.","No records to show. Change the search or add a record."));
         var content=new System.Windows.Controls.Grid();content.Children.Add(table);
-        var empty=new TextBlock{Text=route=="item-history"?T("لا توجد حركات مطابقة. جرّب مسح الفلاتر.","No matching activity. Try clearing the filters."):T("لا توجد سجلات لعرضها. غيّر البحث أو أضف سجلًا.","No records to show. Change the search or add a record."),Foreground=muted,FontSize=UiTheme.Size(Resources,"Type.Body"),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(24,48,24,16),IsHitTestVisible=false};
-        var emptyStyle=new Style(typeof(TextBlock));emptyStyle.Setters.Add(new Setter(VisibilityProperty,Visibility.Collapsed));var noRows=new DataTrigger{Binding=new System.Windows.Data.Binding(nameof(ItemsControl.HasItems)){Source=table},Value=false};noRows.Setters.Add(new Setter(VisibilityProperty,Visibility.Visible));emptyStyle.Triggers.Add(noRows);empty.Style=emptyStyle;content.Children.Add(empty);
         var surface=new Border{Background=UiTheme.Brush(Resources,"Brush.Surface"),BorderBrush=UiTheme.Brush(Resources,"Brush.BorderSoft"),BorderThickness=new Thickness(1,attached?0:1,1,1),CornerRadius=attached?new CornerRadius(0,0,8,8):new CornerRadius(8),Child=TableSurface(table,content)};
         System.Windows.Controls.Grid.SetRow(surface,1);layout.Children.Add(surface);System.Windows.Controls.Grid.SetRow(footer,2);layout.Children.Add(footer);
         surface.MinHeight=(double)Resources["Row.Height"]*4+FontSize*2.5;
@@ -121,8 +120,16 @@ public sealed partial class MainWindow
     FrameworkElement SearchActions(string label,TextBox search,params Button[] actions)
     {
         var bar=new DockPanel();var commands=Actions(actions);commands.VerticalAlignment=VerticalAlignment.Bottom;DockPanel.SetDock(commands,Dock.Right);bar.Children.Add(commands);
-        var filters=new System.Windows.Controls.Grid();filters.ColumnDefinitions.Add(new ColumnDefinition{MaxWidth=Math.Max(420,FontSize*26)});filters.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});filters.Children.Add(Field(label,search));searchFilters=filters;bar.Children.Add(filters);
-        void Fit(){bool narrow=bar.ActualWidth<FontSize*18+commands.Children.Cast<UIElement>().Sum(child=>child.DesiredSize.Width);DockPanel.SetDock(commands,narrow?Dock.Bottom:Dock.Right);commands.Margin=narrow?new Thickness(0,0,0,4):new Thickness(24,0,-8,4);}
+        var filters=new System.Windows.Controls.Grid();filters.ColumnDefinitions.Add(new ColumnDefinition{MaxWidth=Math.Max(420,FontSize*26)});filters.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});filters.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});filters.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});filters.Children.Add(Field(label,search));searchFilters=filters;bar.Children.Add(filters);
+        double beside=0;
+        // The commands, and then the filter, move to a row of their own before the search box gets too small to use.
+        void Fit()
+        {
+            var filter=filters.Children.Count>1?(FrameworkElement)filters.Children[1]:null;if(filter!=null)beside=Math.Max(beside,filter.DesiredSize.Width);
+            double buttons=commands.Children.Cast<UIElement>().Sum(child=>child.DesiredSize.Width);bool narrow=bar.ActualWidth<Math.Max(FontSize*18+buttons,FontSize*8+beside+buttons+24);
+            DockPanel.SetDock(commands,narrow?Dock.Bottom:Dock.Right);commands.Margin=narrow?new Thickness(0,0,0,4):new Thickness(24,0,-8,4);filters.ColumnDefinitions[0].MaxWidth=narrow?double.PositiveInfinity:Math.Max(420,FontSize*26);
+            if(filter==null)return;bool below=bar.ActualWidth<FontSize*7+beside;System.Windows.Controls.Grid.SetRow(filter,below?1:0);System.Windows.Controls.Grid.SetColumn(filter,below?0:1);System.Windows.Controls.Grid.SetColumnSpan(filter,below?2:1);filter.Margin=new Thickness(below?0:16,0,0,12);
+        }
         commands.Margin=new Thickness(24,0,-8,4);bar.SizeChanged+=(s,e)=>Fit();return bar;
     }
     System.Windows.Controls.Grid? searchFilters;

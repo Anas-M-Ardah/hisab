@@ -102,7 +102,7 @@ Elevation: popups and menus only.
 | **Command bar** | Commands for the selected row are attached to the top of their table, off until a row is selected where the screen already worked that way |
 | **Status pill** | Section 2 tones |
 | **Totals block** | One label and one figure per line, figures share an edge, a rule above the result. Only the result is SemiBold, its figure in the Title size |
-| **Empty table** | Says it is empty, in the middle of the table |
+| **Empty table** | Says it is empty, in the middle of the space under the headings |
 | **Form** | Title and Cancel on top, fields in columns when there is room, footer with the totals and the main action together at the end, on the side of the amount columns |
 | **Menu, tooltip, calendar** | Same surface, outline, radius and type as the dropdown |
 | **Scrollbar** | One slim style for the whole app. Thumb at least 28. On pages and forms it lies over the margin, so no edge moves when it appears |
