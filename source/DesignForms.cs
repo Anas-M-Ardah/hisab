@@ -117,8 +117,15 @@ public sealed partial class MainWindow
         foreach(var command in commands){command.Margin=new Thickness(8,4,0,4);actions.Children.Add(command);}
         // Totals stand on the side of the amount columns, next to the action that confirms them.
         DockPanel.SetDock(actions,Dock.Right);row.Children.Add(actions);
+        // The main action keeps the end corner; when space is short only the other commands wrap.
+        FrameworkElement content=row;
+        if(actions.Children.Count>1&&actions.Children[^1] is Button main&&IsStyled(main,"PrimaryButton"))
+        {
+            actions.Children.Remove(main);main.VerticalAlignment=VerticalAlignment.Bottom;var split=new System.Windows.Controls.Grid();split.ColumnDefinitions.Add(new ColumnDefinition());split.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});
+            split.Children.Add(row);System.Windows.Controls.Grid.SetColumn(main,1);split.Children.Add(main);content=split;
+        }
         if(summary!=null){summary.VerticalAlignment=VerticalAlignment.Center;summary.Margin=new Thickness(0,2,32,2);DockPanel.SetDock(summary,Dock.Right);row.Children.Add(summary);}
-        return new Border{Background=UiTheme.Brush(Resources,"Brush.Window"),BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(24,8,24,8),Child=row};
+        return new Border{Background=UiTheme.Brush(Resources,"Brush.Window"),BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,1,0,0),Padding=new Thickness(24,8,24,8),Child=content};
     }
     // A short form should not leave half of its window empty.
     static void FitDialog(Window window,ScrollViewer? scroll)

@@ -30,6 +30,6 @@ public sealed partial class MainWindow
     void ShowQuote(long id)
     {
         var q=S.GetQuote(id);var doc=QuoteDocument(q);if(previewDirectory!=null)RenderPrintPages(doc,previewDirectory,(vm.Arabic?"ar":"en")+"-quote-print");
-        var (w,p,_)=Dialog(T("عرض سعر","Quotation")+" · "+q.Number,1000,false);p.Children.Add(new FlowDocumentScrollViewer{Document=doc,Height=480,IsToolBarVisible=false});p.Children.Add(Actions(Btn(T("طباعة / حفظ PDF","Print / save PDF"),()=>Print(doc),true),Btn(T("إغلاق","Close"),w.Close)));w.ShowDialog();
+        var (w,p,_)=Dialog(T("عرض سعر","Quotation")+" · "+q.Number,1000,false);p.Children.Add(Sheet(doc,480));p.Children.Add(Actions(Btn(T("طباعة / حفظ PDF","Print / save PDF"),()=>Print(doc),true),Btn(T("إغلاق","Close"),w.Close)));w.ShowDialog();
     }
 }

@@ -90,12 +90,12 @@ public sealed partial class MainWindow : Window
             {
                 sort=c.Field+"_numeric";if(!table.Columns.Contains(sort)){table.Columns.Add(sort,typeof(decimal));foreach(DataRow row in table.Rows)if(decimal.TryParse(row[c.Field]?.ToString(),NumberStyles.Number,CultureInfo.InvariantCulture,out var value))row[sort]=value;}
             }
-            bool figure=FigureFields.Contains(c.Field);var header=TableHeader(figure);
+            bool figure=FigureFields.Contains(c.Field);var header=TableHeader(figure,c.Label);
             var style=TableCell("["+c.Field+"]",figure,code:CodeFields.Contains(c.Field),quiet:c.Field is "code" or "date" or "own",strong:c.Field is "balance" or "amount" or "qty" or "amount_text" or "total");
             if(StatusFields.Contains(c.Field))grid.Columns.Add(TableBadgeColumn(c.Field,c.Label,c.Width,header));
             else grid.Columns.Add(new DataGridTextColumn{Header=c.Label,HeaderStyle=header,Binding=new Binding("["+c.Field+"]"),SortMemberPath=sort,ElementStyle=style,MinWidth=Math.Max(HeaderWord(c.Label,UiTheme.Size(Resources,"Type.Label")),TableColumnFloor(c.Field)),Width=new DataGridLength(c.Width,DataGridLengthUnitType.Star)});
         }
-        return grid;
+        FitColumns(grid);return grid;
     }
     void Home()=>ModernHome();
     string Kind(string kind)=>kind switch{"OC"=>T("ذمة عميل افتتاحية","Opening receivable"),"OS"=>T("ذمة مورد افتتاحية","Opening payable"),"GR"=>T("استلام بضاعة","Goods receipt"),"GU"=>T("إرجاع غير مفوتر","Unbilled goods return"),"IA"=>T("تسوية جرد","Stock count adjustment"),"IT"=>T("تحويل مخزون","Stock transfer"),"WX"=>T("استبدال ضمان","Warranty replacement"),"SN"=>T("تسجيل تسلسلي","Serial registration"),"LC"=>T("تكاليف شراء","Landed cost"),"SI"=>T("فاتورة مبيعات","Sales invoice"),"PI"=>T("فاتورة مشتريات","Purchase invoice"),"RC"=>T("سند قبض","Receipt"),"PV"=>T("سند صرف","Payment"),"JV"=>T("سند قيد","Journal"),"OB"=>T("مخزون افتتاحي","Opening stock"),"RV"=>T("قيد إلغاء","Reversal"),"SR"=>T("مرتجع مبيعات","Sales return"),"PR"=>T("مرتجع مشتريات","Purchase return"),"CR"=>T("شيك وارد","Incoming cheque"),"CP"=>T("شيك صادر","Outgoing cheque"),"CC"=>T("تسوية شيك","Cheque clearing"),"CL"=>T("إقفال مالي","Year closing"),"OT"=>T("تحويل طلبية للمخزون","Order transfer to stock"),"VA"=>T("تعديل تكلفة","Cost adjustment"),_=>kind};
@@ -175,7 +175,7 @@ public sealed partial class MainWindow : Window
         BarcodeInput(add,item);var lineLocation=LocationPicker(quotation?new StackPanel():add);var lineSerials=SerialInput(add);var serialField=add.Children[add.Children.Count-1];void SerialVisibility(){serialField.Visibility=!quotation&&item.SelectedItem is Item selectedItem&&S.IsSerialized(selectedItem.Id)?Visibility.Visible:Visibility.Collapsed;}item.SelectionChanged+=(s,e)=>SerialVisibility();SerialVisibility();
         if(sale&&!quotation){var stockInfo=Text("",17);add.Children.Add(stockInfo);void Availability(){if(item.SelectedItem is Item selected&&selected.Stock){long loc=PickLocation(lineLocation);stockInfo.Text=T("فعلي / محجوز / متاح: ","On hand / reserved / available: ")+Store.D(S.LocationQuantity(selected.Id,loc))+" / "+Store.D(S.ReservedQuantity(selected.Id,loc))+" / "+Store.D(S.AvailableQuantity(selected.Id,loc));if(reservation!=null)stockInfo.Text+=T(" · من حجزك: "," · Your hold: ")+reservation.Lines.Where(l=>l.Item==selected.Id&&l.Location==loc).Sum(l=>l.Quantity);}else stockInfo.Text="";}item.SelectionChanged+=(_,_)=>Availability();lineLocation.SelectionChanged+=(_,_)=>Availability();Availability();}
         PairFields(add);var row=Columns(3);foreach(var pair in new[]{(T("الكمية","Quantity"),qty),(T("سعر الوحدة JOD","Unit price JOD"),price),(T("خصم السطر JOD","Line discount JOD"),discount)})row.Children.Add(Field(pair.Item1,pair.Item2));add.Children.Add(row);
-        var vat=Input(S.Setting("vat","16"),true);var inclusive=new CheckBox{Content=T("الأسعار تشمل الضريبة","Prices include tax"),Margin=new(0,4,0,16)};var total=Text("",24,true);
+        var vat=Input(S.Setting("vat","16"),true);var inclusive=new CheckBox{Content=T("الأسعار تشمل الضريبة","Prices include tax"),Margin=new(0,0,0,8)};var total=Text("",24,true);
         if(quote!=null&&!quotation){vat.IsReadOnly=true;inclusive.IsEnabled=false;}
         void Refresh(){var t=AccountingService.Calculate(lines,Store.Parse(vat.Text),inclusive.IsChecked==true);total.Text=T($"الصافي {Store.Money(t.Net)}  +  الضريبة {Store.Money(t.Tax)}  =  الإجمالي {Store.Money(t.Total)} JOD",$"Net {Store.Money(t.Net)}  +  Tax {Store.Money(t.Tax)}  =  Total {Store.Money(t.Total)} JOD");}
         Border? editorCard=null;InvoiceLine? editing=null;

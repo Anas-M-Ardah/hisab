@@ -44,7 +44,8 @@ public sealed partial class MainWindow
     }
     static System.Windows.Documents.Table PrintGrid(params double[] widths)
     {
-        var table=new System.Windows.Documents.Table{CellSpacing=0,Margin=new(0)};foreach(double width in widths)table.Columns.Add(new TableColumn{Width=new GridLength(width,GridUnitType.Star)});table.RowGroups.Add(new TableRowGroup());return table;
+        // Star widths of a printed table must not add up to more than 100: WPF then gives the last columns no room at all.
+        double sum=widths.Sum();var table=new System.Windows.Documents.Table{CellSpacing=0,Margin=new(0)};foreach(double width in widths)table.Columns.Add(new TableColumn{Width=new GridLength(width/sum,GridUnitType.Star)});table.RowGroups.Add(new TableRowGroup());return table;
     }
     // Layout tables sit inside a section: only the data tables of a document are its direct blocks.
     static System.Windows.Documents.Table PrintPart(FlowDocument doc,object part,Thickness margin,params double[] widths)
@@ -77,9 +78,13 @@ public sealed partial class MainWindow
     // Totals share one block at the end edge of the page, with every figure on one line.
     void Amount(FlowDocument doc,string label,string value,bool strong=false)
     {
-        var table=PrintPart(doc,PrintTotals,new(0,0,0,16),1,1.1,.6);var row=new TableRow();row.Cells.Add(new TableCell());
-        double size=strong?15:0;var line=PrintLine(value,size,strong:strong);bool figure=LatinDirection.IsLatin(value);if(figure)line.FlowDirection=FlowDirection.LeftToRight;line.TextAlignment=figure||doc.FlowDirection==FlowDirection.LeftToRight?TextAlignment.Right:TextAlignment.Left;Typography.SetNumeralAlignment(line,FontNumeralAlignment.Tabular);
-        foreach(var text in new[]{PrintLine(label.Trim().TrimEnd(':'),size,strong?null:PrintBrush("Muted"),strong),line})row.Cells.Add(new TableCell(text){Padding=new(0,strong?6:3,0,strong?6:3),BorderBrush=PrintBrush(strong?"Ink":"Rule"),BorderThickness=new(0,strong?1:0,0,0)});
+        // In Arabic the currency stands before the number, so the digits themselves can end where the amount column above them ends.
+        bool arabic=doc.FlowDirection==FlowDirection.RightToLeft;const double Unit=.06,Label=.42;double edge=doc.Blocks.OfType<System.Windows.Documents.Table>().LastOrDefault()?.Tag is double above&&above>Unit+Label?above:.74;
+        var table=arabic?PrintPart(doc,PrintTotals,new(0,0,0,16),edge-Unit-Label,Label,Unit,1-edge):PrintPart(doc,PrintTotals,new(0,0,0,16),1,1.1,.6);var row=new TableRow();row.Cells.Add(new TableCell());
+        double size=strong?15:0;const string Currency=" JOD";bool split=arabic&&value.EndsWith(Currency);var line=PrintLine(split?value[..^Currency.Length]:value,size,strong:strong);bool figure=LatinDirection.IsLatin(value);if(figure)line.FlowDirection=FlowDirection.LeftToRight;line.TextAlignment=figure||!arabic?TextAlignment.Right:TextAlignment.Left;Typography.SetNumeralAlignment(line,FontNumeralAlignment.Tabular);
+        var parts=new List<Paragraph>{PrintLine(label.Trim().TrimEnd(':'),size,strong?null:PrintBrush("Muted"),strong),line};
+        if(arabic){var unit=PrintLine(split?Currency.Trim():"",strong:strong);unit.TextAlignment=TextAlignment.Right;parts.Insert(1,unit);}
+        foreach(var text in parts)row.Cells.Add(new TableCell(text){Padding=new(arabic&&text==line?6:0,strong?6:3,arabic?0:text==line?6:0,strong?6:3),BorderBrush=PrintBrush(strong?"Ink":"Rule"),BorderThickness=new(0,strong?1:0,0,0)});
         table.RowGroups[0].Rows.Add(row);
     }
     void Clause(FlowDocument doc,string label,string text)
@@ -91,17 +96,29 @@ public sealed partial class MainWindow
         var line=PrintLine(text,14,strong:true);line.BorderBrush=PrintBrush("Ink");line.BorderThickness=new(1.5);line.Padding=new(10,6,10,6);line.Margin=new(0,0,0,14);doc.Blocks.Add(line);
     }
     void Signature(FlowDocument doc,string text){var line=PrintLine(text);line.Margin=new(0,28,0,10);doc.Blocks.Add(line);}
-    // A figure column needs room for its longest number; text columns share the rest by how much they hold.
-    static double PrintWidth(string header,List<string> values,bool figure)
+    // Widths in page units for one type size, or null when the figures and whole words do not all fit. Room left over goes to the text.
+    double[]? PrintWidths(List<string> headers,List<List<string>> rows,List<bool> figures,double size,double page,bool force)
     {
-        int word=header.Split(' ').Max(part=>part.Length),longest=values.Select(value=>value.Length).DefaultIfEmpty(0).Max();
-        return figure?Math.Clamp(Math.Max(word,longest)+2,8,16):Math.Clamp(Math.Max(word+2,longest),10,34);
+        const double Padding=14;double Widest(IEnumerable<string> parts)=>TextWidth(parts,size);string[] Words(string text)=>text.Split([' ','\n'],StringSplitOptions.RemoveEmptyEntries);
+        var least=new double[headers.Count];var wanted=new double[headers.Count];
+        for(int column=0;column<headers.Count;column++)
+        {
+            int at=column;var values=rows.Where(row=>at<row.Count).Select(row=>row[at]).Distinct().ToList();double head=Widest(Words(headers[at])),whole=Widest(values.SelectMany(value=>value.Split('\n')));
+            least[at]=(figures[at]?Math.Max(head,whole):Math.Max(head,Math.Min(Widest(values.SelectMany(Words)),page*.3)))+Padding;
+            wanted[at]=Math.Max(least[at],Math.Min(whole+Padding,page*.5));
+        }
+        double free=page-least.Sum(),wish=wanted.Sum()-least.Sum();
+        if(free<0){if(!force)return null;double words=least.Where((_,at)=>!figures[at]).Sum(),share=words>0?Math.Max(.4,(words+free)/words):1;return least.Select((width,at)=>figures[at]?width:width*share).ToArray();}
+        if(wish>free)return least.Select((width,at)=>width+(wanted[at]-width)*free/wish).ToArray();
+        double spare=free-wish;return wanted.Select((width,at)=>width+spare*((at==0?.4:0)+.6/headers.Count)).ToArray();
     }
     void DataTableBlock(FlowDocument doc,List<string> headers,List<List<string>> rows)
     {
         var figures=headers.Select((_,column)=>rows.Any(row=>column<row.Count&&row[column]!="")&&rows.All(row=>column>=row.Count||row[column]==""||PrintedFigure().IsMatch(row[column]))).ToList();
-        var table=PrintGrid(headers.Select((header,column)=>PrintWidth(header,rows.Where(row=>column<row.Count).Select(row=>row[column]).ToList(),figures[column])).ToArray());
-        table.Margin=new(0,4,0,16);table.FontSize=headers.Count>6?10.5:headers.Count>4?11.5:12.5;var group=table.RowGroups[0];
+        double size=headers.Count>6?10.5:headers.Count>4?11.5:12.5,page=doc.PageWidth-doc.PagePadding.Left-doc.PagePadding.Right;double[]? widths;
+        while((widths=PrintWidths(headers,rows,figures,size,page,size<=8.5))==null)size-=.5;
+        var table=PrintGrid(widths);table.Margin=new(0,4,0,16);table.FontSize=size;var group=table.RowGroups[0];
+        int amount=figures.LastIndexOf(true);if(amount>=0)table.Tag=widths.Take(amount).Sum()/widths.Sum();var totals=ReportTotal.Rows(rows);
         TableRow Row(List<string> values,bool header,bool total)
         {
             var row=new TableRow();if(header)row.Background=PrintBrush("Head");
@@ -113,6 +130,14 @@ public sealed partial class MainWindow
             }
             return row;
         }
-        group.Rows.Add(Row(headers,true,false));for(int index=0;index<rows.Count;index++)group.Rows.Add(Row(rows[index],false,index>=rows.Count-3&&rows[index].Count>0&&ReportTotal.IsTotal(rows[index][0])));doc.Blocks.Add(table);
+        group.Rows.Add(Row(headers,true,false));for(int index=0;index<rows.Count;index++)group.Rows.Add(Row(rows[index],false,totals.Contains(index)));doc.Blocks.Add(table);
+    }
+    // A document on screen is a sheet: white, centred, with an edge, on the pale workspace.
+    Border Sheet(FlowDocument doc,double height)
+    {
+        // The viewer does not paint its own background, so the page is the frame around it.
+        var view=new FlowDocumentScrollViewer{Document=doc,Height=height,IsToolBarVisible=false,BorderThickness=new(0)};
+        var page=new Border{Child=view,MaxWidth=doc.PageWidth+20,Background=PrintBrush("Paper"),BorderBrush=UiTheme.Brush(Resources,"Brush.Border"),BorderThickness=new(1)};
+        return new Border{Child=page,Background=UiTheme.Brush(Resources,"Brush.Window"),CornerRadius=new(8),Padding=new(16),Margin=new(0,0,0,8)};
     }
 }

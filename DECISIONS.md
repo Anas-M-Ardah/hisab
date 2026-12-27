@@ -21,3 +21,8 @@ The skills used for judgement ask for approval of a direction. The brief approve
 17. **English figures stop 20 units from the edge**, so the overlaid scrollbar never touches the last column.
 18. **Long dashes left the wording** in Arabic and English, by an approved list. Stored data and frozen files keep theirs.
 19. **Search and commands share a row a little earlier**, so the English items list keeps its rows beside the wider rail.
+20. **A table keeps its figures before its names.** When the window is narrow or the text large, names wrap (up to three lines), then the space inside the cells shrinks, and only then does the table scroll sideways. A figure is never trimmed.
+21. **Printed column widths are shares that add up to one.** WPF gives columns nothing at all once the shares pass 100, which dropped the last column of a printed report. Widths are now measured from the text; a very wide table prints a little smaller (never below 8.5) rather than losing a word.
+22. **One rule for emphasised rows, on screen and on paper.** Where every row of a statement is marked as a result, as in the cash flow, only the net, total and closing lines stand out.
+23. **A report ends on a whole row** and uses the height the page has left. On a small window the first five rows stay together and the page scrolls.
+24. **In Arabic print the currency has its own cell**, so digits end on the edge of the amounts above.

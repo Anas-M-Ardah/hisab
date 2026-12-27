@@ -11,17 +11,29 @@ public static partial class BidiText
     // Under ar-JO, WPF reorders a code that follows Arabic letters (SI-000001 becomes 000001-SI). General Arabic does not.
     public static readonly System.Windows.Markup.XmlLanguage Language=System.Windows.Markup.XmlLanguage.GetLanguage("ar-001");
     // Signs that belong to a Latin phrase join its words; " / ", " · " and " — " separate parts that keep the Arabic order.
-    [GeneratedRegex(@"[-+]?[A-Za-z0-9](?:[A-Za-z0-9.,:/%#+_-]*[A-Za-z0-9%])?(?:[ ""&'(),.:;#@*+→-]{1,4}[A-Za-z0-9](?:[A-Za-z0-9.,:/%#+_-]*[A-Za-z0-9%])?)*(?:(?<=[0-9])"")?")]
+    // A bracket that holds only Latin text, such as "(Yes / No)", is one phrase.
+    [GeneratedRegex(@"\([A-Za-z][A-Za-z0-9 ./,&+'-]*\)|[-+]?[A-Za-z0-9](?:[A-Za-z0-9.,:/%#+_-]*[A-Za-z0-9%])?(?:[ ""&'(),.:;#@*+→-]{1,4}[A-Za-z0-9](?:[A-Za-z0-9.,:/%#+_-]*[A-Za-z0-9%])?)*(?:(?<=[0-9])"")?")]
     private static partial Regex LatinRun();
     public static IEnumerable<Run> Runs(string text)
     {
         int position=0;
-        foreach(Match match in LatinRun().Matches(text))
+        for(var match=LatinRun().Match(text);match.Success;match=LatinRun().Match(text,position))
         {
             if(match.Index>position)yield return new Run(text[position..match.Index]);
-            yield return new Run(match.Value){FlowDirection=FlowDirection.LeftToRight};position=match.Index+match.Length;
+            position=PhraseEnd(text,match.Index,match.Index+match.Length);yield return new Run(text[match.Index..position]){FlowDirection=FlowDirection.LeftToRight};
         }
         if(position<text.Length)yield return new Run(text[position..]);
+    }
+    // A phrase keeps the brackets it opens; a bracket that closes something opened before it ends the phrase.
+    static int PhraseEnd(string text,int start,int end)
+    {
+        int open=0;
+        for(int at=start;at<end;at++)
+        {
+            if(text[at]=='(')open++;else if(text[at]==')'&&--open<0){end=at;while(end>start+1&&text[end-1]==' ')end--;return end;}
+        }
+        while(open-->0&&end<text.Length&&text[end]==')')end++;
+        return end;
     }
     // TextBlock.Text stays empty for text that was added as runs.
     public static string Read(TextBlock block)=>string.Concat(block.Inlines.OfType<Run>().Select(run=>run.Text));
@@ -44,6 +56,17 @@ public sealed partial class MainWindow
     {
         var text=new TextBlock{Text=value,FontSize=size,FontWeight=FontWeights.SemiBold,FlowDirection=FlowDirection.LeftToRight,HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center};
         Typography.SetNumeralAlignment(text,FontNumeralAlignment.Tabular);if(warnNegative&&value.StartsWith('-'))text.Foreground=UiTheme.Brush(Resources,"Brush.Danger");return text;
+    }
+    // When one balance has no room for its currency beside it, all of them show it underneath.
+    static void StackCurrency(System.Windows.Controls.Primitives.UniformGrid overview)
+    {
+        const double Gap=8,CellPadding=41;var lines=overview.Children.OfType<Border>().Select(cell=>((StackPanel)cell.Child).Children.OfType<StackPanel>().Single()).ToList();
+        overview.SizeChanged+=(_,e)=>
+        {
+            double room=e.NewSize.Width/overview.Columns-CellPadding;
+            bool stacked=lines.Any(line=>{var currency=(FrameworkElement)line.Children[1];return line.Children[0].DesiredSize.Width+currency.DesiredSize.Width-currency.Margin.Left+Gap>room;});
+            foreach(var line in lines){line.Orientation=stacked?Orientation.Vertical:Orientation.Horizontal;((FrameworkElement)line.Children[1]).Margin=new Thickness(stacked?0:Gap,0,0,4);}
+        };
     }
     Border StatusPill(string word)
     {

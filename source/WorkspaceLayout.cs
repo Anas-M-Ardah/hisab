@@ -84,11 +84,11 @@ public sealed partial class MainWindow
         foreach(var column in grid.Columns.OfType<DataGridTextColumn>())
         {
             var full=(column.Binding as Binding)?.Path.Path;var path=full?.Trim('[',']');if(path==null)continue;
-            column.ElementStyle=TableCell(full!,NumericPaths.Contains(path),code:CodeFields.Contains(path));column.HeaderStyle=TableHeader(NumericPaths.Contains(path));
+            column.ElementStyle=TableCell(full!,NumericPaths.Contains(path),code:CodeFields.Contains(path));column.HeaderStyle=TableHeader(NumericPaths.Contains(path),column.Header?.ToString()??"");
             if(!NumericPaths.Contains(path))continue;column.MinWidth=Math.Max(column.MinWidth,UiTheme.Size(Resources,"Type.Table")*6);
             if(path is "Qty" or "Price" or "Discount"){var binding=(Binding)column.Binding;binding.StringFormat="N3";binding.ConverterCulture=CultureInfo.InvariantCulture;}
         }
-        ForwardWheel(grid);
+        FitColumns(grid);ForwardWheel(grid);
     }
     // Report columns arrive as plain text; right-align and numerically sort every column after the first whose cells are all figures.
     void AlignFigures(DataGrid grid,System.Data.DataTable table)
@@ -98,7 +98,7 @@ public sealed partial class MainWindow
             if(grid.Columns[i] is not DataGridTextColumn column)continue;
             var cells=table.Rows.Cast<System.Data.DataRow>().Select(r=>r[i]?.ToString()).Where(v=>!string.IsNullOrWhiteSpace(v)).ToList();
             if(cells.Count==0||!cells.All(v=>decimal.TryParse(v,NumberStyles.Number,CultureInfo.InvariantCulture,out _)))continue;
-            column.ElementStyle=TableCell(((Binding)column.Binding).Path.Path,figure:true);column.HeaderStyle=TableHeader(true);column.SortMemberPath=table.Columns[i].ColumnName+"_numeric";
+            column.ElementStyle=TableCell(((Binding)column.Binding).Path.Path,figure:true);column.HeaderStyle=TableHeader(true,table.Columns[i].ColumnName);column.SortMemberPath=table.Columns[i].ColumnName+"_numeric";
         }
     }
     void ForwardWheel(DataGrid grid)

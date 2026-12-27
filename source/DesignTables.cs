@@ -15,11 +15,7 @@ public static class TableUi
     public static void SetCorner(DependencyObject target,CornerRadius value)=>target.SetValue(CornerProperty,value);
     public static readonly DependencyProperty EmptyTextProperty=DependencyProperty.RegisterAttached("EmptyText",typeof(string),typeof(TableUi),new PropertyMetadata(""));
     public static string GetEmptyText(DependencyObject target)=>(string)target.GetValue(EmptyTextProperty);
-    public static void SetEmptyText(DependencyObject target,string value)=>target.SetValue(EmptyTextProperty,value);
-    public static readonly DependencyProperty HeaderAlignmentProperty=DependencyProperty.RegisterAttached("HeaderAlignment",typeof(TextAlignment),typeof(TableUi),new PropertyMetadata(TextAlignment.Left));
-    public static TextAlignment GetHeaderAlignment(DependencyObject target)=>(TextAlignment)target.GetValue(HeaderAlignmentProperty);
-    public static void SetHeaderAlignment(DependencyObject target,TextAlignment value)=>target.SetValue(HeaderAlignmentProperty,value);
-}
+    public static void SetEmptyText(DependencyObject target,string value)=>target.SetValue(EmptyTextProperty,value);}
 
 // Maps the status words the screens already show to a tone; an unknown word stays neutral.
 public sealed class StatusTone(ResourceDictionary resources,bool tint):IValueConverter
@@ -49,15 +45,26 @@ public sealed class LatinDirection:IValueConverter
     public object ConvertBack(object value,Type targetType,object parameter,CultureInfo culture)=>throw new NotSupportedException();
 }
 
-// Finds the rows of a report that hold a total or a result, from what the report table already says about itself.
+// Finds the rows of a report that hold a total, from what its rows already say. Screen and paper share this rule.
 public sealed class ReportTotal:IValueConverter
 {
-    public static bool IsTotal(string first)=>first.StartsWith("الإجمالي")||first.StartsWith("إجمالي")||first.StartsWith("مجموع")||first.StartsWith("Total");
+    static bool IsTotal(string first)=>first.StartsWith("الإجمالي")||first.StartsWith("إجمالي")||first.StartsWith("مجموع")||first.StartsWith("Total");
+    static bool IsResult(string section)=>section is "إجمالي / نتيجة" or "Total / result";
+    static bool IsNet(string first)=>IsTotal(first)||first.StartsWith("صافي")||first.StartsWith("Net ")||first is "النقدية آخر الفترة" or "Closing cash";
+    public static HashSet<int> Rows(IReadOnlyList<List<string>> rows)
+    {
+        string Cell(int row,int column)=>column<rows[row].Count?rows[row][column]:"";var all=Enumerable.Range(0,rows.Count).ToList();
+        // Totals close an ordinary report, so only its last rows can carry the emphasis. A statement marks its result rows itself,
+        // and where every row is a result (cash flow) only the net and closing lines stand out. A row without a section is its warning.
+        if(!all.Any(row=>IsResult(Cell(row,1))))return all.Where(row=>row>=rows.Count-3&&IsTotal(Cell(row,0))).ToHashSet();
+        bool everyRow=all.All(row=>IsResult(Cell(row,1))||Cell(row,1)=="");
+        return all.Where(row=>Cell(row,1)==""||IsResult(Cell(row,1))&&(!everyRow||IsNet(Cell(row,0)))).ToHashSet();
+    }
+    readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Data.DataTable,HashSet<int>> known=[];
     public object Convert(object value,Type targetType,object parameter,CultureInfo culture)
     {
-        if(value is not System.Data.DataRowView{Row:var row})return false;int index=row.Table.Rows.IndexOf(row);
-        // Totals close a report, so only its last rows can carry the emphasis; statements list their result rows.
-        return row.Table.ExtendedProperties["statementAccounts"] is List<long?> accounts?index>=0&&index<accounts.Count&&accounts[index]==null:index>=row.Table.Rows.Count-3&&IsTotal(row[0]?.ToString()??"");
+        if(value is not System.Data.DataRowView{Row:var row})return false;
+        return known.GetValue(row.Table,table=>Rows(table.Rows.Cast<System.Data.DataRow>().Select(line=>line.ItemArray.Take(2).Select(cell=>cell?.ToString()??"").ToList()).ToList())).Contains(row.Table.Rows.IndexOf(row));
     }
     public object ConvertBack(object value,Type targetType,object parameter,CultureInfo culture)=>throw new NotSupportedException();
 }
@@ -74,27 +81,32 @@ public sealed partial class MainWindow
     static readonly HashSet<string> StatusFields=["state","state_text","status","holding"];
 
     // In English the scrollbar lies beside the last figure, so figures stop a little earlier.
-    double FigureEdge=>vm.Arabic?12:20;
+    double FigureEdge=>TableArabic?12:20;
+    // A saved report is shown in its own language, whatever language the app is in now.
+    bool? tableArabic;
+    bool TableArabic=>tableArabic??vm.Arabic;
     // One cell definition for every table, so a figure, its heading and the row above always share an edge.
     Style TableCell(string path,bool figure=false,bool code=false,bool quiet=false,bool strong=false)
     {
         var style=new Style(typeof(TextBlock));void Set(DependencyProperty property,object value)=>style.Setters.Add(new Setter(property,value));
-        if(vm.Arabic)Set(LanguageProperty,BidiText.Language);Set(MarginProperty,new Thickness(12,0,figure?FigureEdge:12,0));Set(VerticalAlignmentProperty,VerticalAlignment.Center);Set(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);
+        if(TableArabic)Set(LanguageProperty,BidiText.Language);Set(MarginProperty,new Thickness(12,0,figure?FigureEdge:12,0));Set(VerticalAlignmentProperty,VerticalAlignment.Center);Set(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);
         if(path!="")Set(ToolTipProperty,new Binding(path));
-        if(figure||code){Set(FlowDirectionProperty,FlowDirection.LeftToRight);Set(Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular);Set(TextBlock.TextAlignmentProperty,figure||vm.Arabic?TextAlignment.Right:TextAlignment.Left);}
-        else if(vm.Arabic&&path!=""){Set(FlowDirectionProperty,new Binding(path){Converter=LatinDirection.Instance});Set(TextBlock.TextAlignmentProperty,new Binding(path){Converter=LatinDirection.Instance});}
+        if(figure||code){Set(FlowDirectionProperty,FlowDirection.LeftToRight);Set(Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular);Set(TextBlock.TextAlignmentProperty,figure||TableArabic?TextAlignment.Right:TextAlignment.Left);}
+        else if(TableArabic&&path!=""){Set(FlowDirectionProperty,new Binding(path){Converter=LatinDirection.Instance});Set(TextBlock.TextAlignmentProperty,new Binding(path){Converter=LatinDirection.Instance});}
         if(strong)Set(TextBlock.FontWeightProperty,FontWeights.SemiBold);
         if(quiet)Set(TextBlock.ForegroundProperty,muted);
         if(figure&&path!="")foreach(var zero in new[]{"0.000","0","-"}){var empty=new DataTrigger{Binding=new Binding(path),Value=zero};empty.Setters.Add(new Setter(TextBlock.ForegroundProperty,muted));empty.Setters.Add(new Setter(TextBlock.FontWeightProperty,FontWeights.Normal));style.Triggers.Add(empty);}
         if(quiet||figure){var selected=new DataTrigger{Binding=new Binding(nameof(DataGridRow.IsSelected)){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGridRow),1)},Value=true};selected.Setters.Add(new Setter(TextBlock.ForegroundProperty,UiTheme.Brush(Resources,"Brush.SelectionText")));style.Triggers.Add(selected);}
         return style;
     }
-    Style TableHeader(bool figure=false)
+    Style TableHeader(bool figure,string label)
     {
         var style=new Style(typeof(DataGridColumnHeader),(Style)FindResource(typeof(DataGridColumnHeader)));
-        if(vm.Arabic)style.Setters.Add(new Setter(LanguageProperty,BidiText.Language));
+        if(TableArabic)style.Setters.Add(new Setter(LanguageProperty,BidiText.Language));
         // The Arabic header is mirrored, so its start edge is already the edge figures use.
-        if(figure&&!vm.Arabic){style.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(12,4,FigureEdge,4)));style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Right));style.Setters.Add(new Setter(TableUi.HeaderAlignmentProperty,TextAlignment.Right));}
+        if(figure&&!TableArabic){style.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(12,4,FigureEdge,4)));style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,HorizontalAlignment.Right));}
+        // The lines of a wrapped heading end on the edge of the figures, or in Arabic start on the edge of the text.
+        if(TableArabic?LatinDirection.IsLatin(label):figure)style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));
         return style;
     }
     double TableColumnFloor(string field)

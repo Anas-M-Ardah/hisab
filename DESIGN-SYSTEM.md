@@ -98,7 +98,7 @@ Elevation: popups and menus only.
 | **Danger button** | Red text, red tint on hover. Filled red never appears |
 | **Text field, dropdown, date** | Same height, outline, radius. Hover darkens the outline, focus is a 2 px blue outline, error a red one, disabled a sunken fill with readable text |
 | **Checkbox** | The tick is drawn left-to-right in both languages |
-| **Table** | One row height, heading included. White heading, SemiBold label, one rule under it. Hairline between rows, no stripes. Slim scrollbar laid over the end margin, so row rules reach the edge |
+| **Table** | One row height, heading included; rows grow only where a name wraps (three lines at most) or in reports. Room runs out in a fixed order: names wrap, cell padding goes from 12 to 7, then the table scrolls sideways (`DesignFit.cs`). Figures, codes and dates are never trimmed for lack of width. A wrapped heading aligns with its figures. White heading, SemiBold label, one rule under it. Hairline between rows, no stripes. Slim scrollbar laid over the end margin, so row rules reach the edge |
 | **Command bar** | Commands for the selected row are attached to the top of their table, off until a row is selected where the screen already worked that way |
 | **Status pill** | Section 2 tones |
 | **Totals block** | One label and one figure per line, figures share an edge, a rule above the result. Only the result is SemiBold, its figure in the Title size |
@@ -117,7 +117,7 @@ Motion: hover, press and focus change at once, with no animation. This also resp
 - **Home.** Balances in one strip, four actions in one row, recent activity below. Only the data the screen already loads.
 - **Invoice.** Date, customer and due date on one line; the item table is the main area; tax, payment and notes under it; net, tax and total aligned in the footer beside the one primary button.
 - **Reports.** Report, dates and View on one line; output commands in one quiet bar, grouped; total rows are SemiBold.
-- **Print.** Letterhead (company, logo), document title and number over a rule, party and dates in two columns, a table with rules only, a totals block at the end edge, notes, signature. A document of several pages repeats its name and numbers every page. A flow document cannot repeat column headings, so page 2 has none.
+- **Print.** Column widths are measured from the text and are fractions of one. Result rows follow the same rule as on screen. The preview shows a white page with an edge on the pale workspace. Letterhead (company, logo), document title and number over a rule, party and dates in two columns, a table with rules only, a totals block at the end edge, notes, signature. A document of several pages repeats its name and numbers every page. A flow document cannot repeat column headings, so page 2 has none.
 
 ## 7. Do not
 
