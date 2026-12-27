@@ -42,3 +42,7 @@ The skills used for judgement ask for approval of a direction. The brief approve
 38. **The accounts page scrolls in a short window**, so the tree keeps room for a few records. The title of a long printed document wraps in its footer too.
 39. **Each report keeps the figure it is read for.** The ledger keeps its balance, cash-flow details the movement, a comparison its current period. Keeping simply the last figure left a column of zero credit balances in the ledger at 640.
 40. **A dropdown wraps the name it shows**, and the two report dates go one under the other when they would be cut.
+
+## Round five, last fixes
+- English text inside an Arabic screen (fields and labels in document branding, names in two languages) keeps its left-to-right order, or "within 30 days" is shown scrambled.
+- Button labels, tool cards and folded-section headings wrap instead of being cut in the narrowest window at the largest text.

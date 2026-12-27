@@ -121,7 +121,7 @@ public sealed partial class MainWindow : Window
     }
     FrameworkElement Field(string name,FrameworkElement control)
     {
-        var p=new StackPanel{Margin=new(0,0,0,12),Tag=FieldMark};if(control is ListBox or TextBox{AcceptsReturn:true})FieldGrid.SetWide(p,true);var label=Text(name,16);label.Foreground=muted;label.Margin=new(0,0,0,4);p.Children.Add(label);p.Children.Add(control is ComboBox box && box.ItemsSource is IEnumerable<Account> ? AccountPicker(box) : control);System.Windows.Automation.AutomationProperties.SetName(control,name);System.Windows.Automation.AutomationProperties.SetLabeledBy(control,label);return p;
+        var p=new StackPanel{Margin=new(0,0,0,12),Tag=FieldMark};if(control is ListBox or TextBox{AcceptsReturn:true})FieldGrid.SetWide(p,true);var label=Text(name,16);label.Foreground=muted;label.Margin=new(0,0,0,4);if(vm.Arabic&&LatinDirection.IsLatin(name)){label.FlowDirection=FlowDirection.LeftToRight;label.TextAlignment=TextAlignment.Right;}p.Children.Add(label);p.Children.Add(control is ComboBox box && box.ItemsSource is IEnumerable<Account> ? AccountPicker(box) : control);System.Windows.Automation.AutomationProperties.SetName(control,name);System.Windows.Automation.AutomationProperties.SetLabeledBy(control,label);return p;
     }
     TextBox Input(string value="",bool numeric=false)=>new(){Text=value,FlowDirection=numeric?FlowDirection.LeftToRight:FlowDirection,HorizontalContentAlignment=!numeric?HorizontalAlignment.Stretch:vm.Arabic?HorizontalAlignment.Right:HorizontalAlignment.Left};
     ComboBox Choose<TItem>(IEnumerable<TItem> values)=>new(){ItemsSource=values.ToList(),IsEditable=false,IsTextSearchEnabled=true};
