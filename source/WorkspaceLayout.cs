@@ -122,7 +122,7 @@ public sealed partial class MainWindow
     {
         var bar=new DockPanel();var commands=Actions(actions);commands.VerticalAlignment=VerticalAlignment.Bottom;DockPanel.SetDock(commands,Dock.Right);bar.Children.Add(commands);
         var filters=new System.Windows.Controls.Grid();filters.ColumnDefinitions.Add(new ColumnDefinition{MaxWidth=Math.Max(420,FontSize*26)});filters.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});filters.Children.Add(Field(label,search));searchFilters=filters;bar.Children.Add(filters);
-        void Fit(){bool narrow=bar.ActualWidth<FontSize*20+commands.Children.Cast<UIElement>().Sum(child=>child.DesiredSize.Width);DockPanel.SetDock(commands,narrow?Dock.Bottom:Dock.Right);commands.Margin=narrow?new Thickness(0,0,0,4):new Thickness(24,0,-8,4);}
+        void Fit(){bool narrow=bar.ActualWidth<FontSize*18+commands.Children.Cast<UIElement>().Sum(child=>child.DesiredSize.Width);DockPanel.SetDock(commands,narrow?Dock.Bottom:Dock.Right);commands.Margin=narrow?new Thickness(0,0,0,4):new Thickness(24,0,-8,4);}
         commands.Margin=new Thickness(24,0,-8,4);bar.SizeChanged+=(s,e)=>Fit();return bar;
     }
     System.Windows.Controls.Grid? searchFilters;

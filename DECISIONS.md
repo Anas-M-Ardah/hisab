@@ -19,3 +19,5 @@ The skills used for judgement ask for approval of a direction. The brief approve
 15. **Arabic text is tagged `ar-001`, not `ar-JO`.** Under `ar-JO`, WPF draws a code that follows Arabic letters backwards (`PI-000001` becomes `000001-PI`). A small test showed both tags format bound numbers and dates identically. Date pickers keep the window's `ar-JO`, so typed dates are read as before, and English keeps its own culture.
 16. **The rail is a little wider in English**, so "Warranties & exchanges" fits on one line.
 17. **English figures stop 20 units from the edge**, so the overlaid scrollbar never touches the last column.
+18. **Long dashes left the wording** in Arabic and English, by an approved list. Stored data and frozen files keep theirs.
+19. **Search and commands share a row a little earlier**, so the English items list keeps its rows beside the wider rail.
