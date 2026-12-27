@@ -77,7 +77,7 @@ public sealed partial class MainWindow
     double RailWidth(Border rail,double window)
     {
         double normal=window<1000?Math.Min(216,FontSize*11):Math.Clamp(FontSize*(vm.Arabic?11.6:12.8),204,300);bool narrow=FontSize>20&&window<1200;
-        if(narrow){rail.Resources["Type.Nav"]=17.0;rail.Resources["Nav.Height"]=40.0;}else{rail.Resources.Remove("Type.Nav");rail.Resources.Remove("Nav.Height");}
+        if(narrow){rail.Resources["Type.Nav"]=17.0;rail.Resources["Type.Caption"]=Math.Min(16,UiTheme.Size(Resources,"Type.Caption"));rail.Resources["Nav.Height"]=40.0;}else{rail.Resources.Remove("Type.Nav");rail.Resources.Remove("Type.Caption");rail.Resources.Remove("Nav.Height");}
         return narrow?Math.Min(normal,216):normal;
     }
     // The rail's list ends on a whole entry above the settings; once it is scrolled, a fade shows that it goes on.
