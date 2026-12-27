@@ -22,7 +22,7 @@ public static class DesktopIntegration
             // Refresh a shortcut from an earlier portable version, but preserve unrelated user shortcuts.
             if(File.Exists(path)&&!Path.GetFileName((string)link.TargetPath).Equals("Hisab.exe",StringComparison.OrdinalIgnoreCase))return false;
             link.TargetPath=executable;link.WorkingDirectory=Path.GetDirectoryName(executable)!;
-            link.IconLocation=executable+",0";link.Description="حساب — Hisab accounting";link.WindowStyle=1;link.Save();return true;
+            link.IconLocation=executable+",0";link.Description="حساب: Hisab accounting";link.WindowStyle=1;link.Save();return true;
         }
         finally
         {

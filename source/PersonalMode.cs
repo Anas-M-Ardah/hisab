@@ -21,7 +21,7 @@ public sealed partial class Store
     }
     public void SetPersonalLock(string code)
     {
-        Require("users");if(code.Length<4||code.Length>128)throw new InvalidOperationException("اختر رمزًا أو كلمة مرور من ٤ أحرف أو أرقام على الأقل / Use at least 4 characters or digits");using var tx=BeginTransaction();long id=EnsureOwner();byte[] salt=RandomNumberGenerator.GetBytes(16),hash=Rfc2898DeriveBytes.Pbkdf2(code,salt,600000,HashAlgorithmName.SHA256,32);Exec("UPDATE users SET salt=@p0,hash=@p1,active=1,role='Admin',failed=0,locked_until=NULL WHERE id=@p2",salt,hash,id);Set("auth_mode","lock");Set("setup_done","1");Audit("personal-lock","Optional lock enabled");tx.Commit();
+        Require("users");if(code.Length<4||code.Length>128)throw new InvalidOperationException("اختر رمزًا أو كلمة مرور من 4 أحرف أو أرقام على الأقل / Use at least 4 characters or digits");using var tx=BeginTransaction();long id=EnsureOwner();byte[] salt=RandomNumberGenerator.GetBytes(16),hash=Rfc2898DeriveBytes.Pbkdf2(code,salt,600000,HashAlgorithmName.SHA256,32);Exec("UPDATE users SET salt=@p0,hash=@p1,active=1,role='Admin',failed=0,locked_until=NULL WHERE id=@p2",salt,hash,id);Set("auth_mode","lock");Set("setup_done","1");Audit("personal-lock","Optional lock enabled");tx.Commit();
     }
     public bool UnlockPersonal(string code)
     {

@@ -27,13 +27,14 @@ public static partial class BidiText
     // A phrase keeps the brackets it opens; a bracket that closes something opened before it ends the phrase.
     static int PhraseEnd(string text,int start,int end)
     {
-        int open=0;
+        var open=new Stack<int>();int Trim(int at){while(at>start+1&&text[at-1]==' ')at--;return at;}
         for(int at=start;at<end;at++)
         {
-            if(text[at]=='(')open++;else if(text[at]==')'&&--open<0){end=at;while(end>start+1&&text[end-1]==' ')end--;return end;}
+            if(text[at]=='(')open.Push(at);else if(text[at]==')'&&!open.TryPop(out _))return Trim(at);
         }
-        while(open-->0&&end<text.Length&&text[end]==')')end++;
-        return end;
+        while(open.Count>0&&end<text.Length&&text[end]==')'){open.Pop();end++;}
+        // A bracket that goes on in Arabic, as in "JOD (0 للآجل)", is not part of the Latin phrase before it.
+        return open.Count>0&&open.Last()>start?Trim(open.Last()):end;
     }
     // TextBlock.Text stays empty for text that was added as runs.
     public static string Read(TextBlock block)=>string.Concat(block.Inlines.OfType<Run>().Select(run=>run.Text));

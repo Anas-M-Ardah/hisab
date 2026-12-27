@@ -83,12 +83,12 @@ public sealed partial class MainWindow
         }
         var tax=Result(T("التاريخ / المستند","Date / document"),T("نوع الحركة","Event type"),T("وعاء المبيعات JOD","Sales base JOD"),T("ضريبة المخرجات JOD","Output tax JOD"),T("وعاء المشتريات JOD","Purchase base JOD"),T("ضريبة المدخلات JOD","Input tax JOD"));long sales=0,output=0,purchases=0,input=0;
         foreach(DataRow r in A.TaxEvents(from,to).Rows){long n=(long)r["net"]*(long)r["sign"],v=(long)r["tax"]*(long)r["sign"];bool sale=r["kind"].ToString() is "SI" or "SR";if(sale){sales+=n;output+=v;}else{purchases+=n;input+=v;}tax.Rows.Add(r["date"]+" / "+r["number"],Kind((string)r["kind"]),sale?Store.Money(n):"",sale?Store.Money(v):"",sale?"":Store.Money(n),sale?"":Store.Money(v));}
-        tax.Rows.Add(T("إجمالي ورقة العمل الأردنية","Jordan worksheet totals"),"",Store.Money(sales),Store.Money(output),Store.Money(purchases),Store.Money(input));tax.Rows.Add(T("صافي المخرجات ناقص المدخلات","Net output less input tax"),Store.Money(output-input),"","","","");return tax;
+        tax.Rows.Add(T("إجمالي ورقة العمل الأردنية","Jordan worksheet totals"),"",Store.Money(sales),Store.Money(output),Store.Money(purchases),Store.Money(input));tax.Rows.Add(T("صافي المخرجات ناقص المدخلات","Net output less input tax"),"","",Store.Money(output-input),"","");return tax;
     }
     FlowDocument Page(string title,string company)
     {
         var doc=new FlowDocument{FontFamily=FontFamily,FontSize=13,FlowDirection=FlowDirection,PagePadding=new(42),ColumnWidth=double.PositiveInfinity,PageWidth=794,PageHeight=1123};
-        Letterhead(doc,company,title);return doc;
+        Digits(doc);Letterhead(doc,company,title);return doc;
     }
     void Paragraph(FlowDocument doc,string text,bool bold=false){var line=PrintLine(text,strong:bold);line.Margin=new(0,0,0,8);doc.Blocks.Add(line);}
     void PrintTable(FlowDocument doc,IEnumerable<string> headers,IEnumerable<IEnumerable<string>> rows)=>DataTableBlock(doc,headers.ToList(),rows.Select(row=>row.ToList()).ToList());
@@ -103,7 +103,7 @@ public sealed partial class MainWindow
     }
     bool Review(FlowDocument doc)
     {
-        bool accepted=false;var (w,p,finish)=Dialog(T("راجع الفاتورة قبل حفظها","Review invoice before saving"),1000,false);p.Children.Add(Sheet(doc,480));p.Children.Add(Actions(Btn(T("تأكيد وحفظ","Confirm & save"),()=>{accepted=true;finish();},true),Btn(T("رجوع للتعديل","Back to edit"),finish)));w.ShowDialog();return accepted;
+        bool accepted=false;var (w,p,finish)=Dialog(T("راجع الفاتورة قبل حفظها","Review invoice before saving"),1000,false);w.Tag=PendingSave;p.Children.Add(Sheet(doc,480));p.Children.Add(Actions(Btn(T("تأكيد وحفظ","Confirm & save"),()=>{accepted=true;finish();},true),Btn(T("رجوع للتعديل","Back to edit"),finish)));w.ShowDialog();return accepted;
     }
     public void ShowDocument(long id)
     {
@@ -114,7 +114,7 @@ public sealed partial class MainWindow
         void Picture(string field,double width,double height){if(row[field] is byte[] bytes&&bytes.Length>0){using var stream=new MemoryStream(bytes);var bitmap=new System.Windows.Media.Imaging.BitmapImage();bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();var image=new Image{Source=bitmap,MaxWidth=width,MaxHeight=height,Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Left,FlowDirection=FlowDirection.LeftToRight};if(field=="logo")PlaceLogo(doc,image);else doc.Blocks.Add(new BlockUIContainer(image));}}
         Picture("logo",160,80);
         if(!combined&&(long)row["reversed"]==1)Notice(doc,T("ملغى. هذا المستند لا يمثل حركة سارية","CANCELLED. This document is no longer active"));
-        Detail(doc,T("التاريخ: ","Date: "),row["date"].ToString());if(row["party_name"].ToString()!=""){Detail(doc,T("إلى: ","Bill to: "),Brand(vm.Arabic?"party_name_ar":"party_name_en",Brand("party_name",row["party_name"].ToString()!)));var address=Brand(vm.Arabic?"party_address_ar":"party_address_en");if(address!="")DetailLine(doc,address);}if(!combined&&row["due_date"].ToString()!="")Detail(doc,T("تاريخ الاستحقاق: ","Due date: "),row["due_date"].ToString());
+        Detail(doc,T("التاريخ: ","Date: "),row["date"].ToString());if(row["party_name"].ToString()!=""){Detail(doc,PartyLabel(row),Brand(vm.Arabic?"party_name_ar":"party_name_en",Brand("party_name",row["party_name"].ToString()!)));var address=Brand(vm.Arabic?"party_address_ar":"party_address_en");if(address!="")DetailLine(doc,address);}if(!combined&&row["due_date"].ToString()!="")Detail(doc,T("تاريخ الاستحقاق: ","Due date: "),row["due_date"].ToString());
         if(row["kind"].ToString() is "OC" or "OS"){
             var opening=S.Table("SELECT o.*,d.number source_number FROM opening_balances o LEFT JOIN documents d ON d.id=o.source_doc WHERE o.doc=@p0",id).Rows[0];
             Detail(doc,T("مرجع الفاتورة الأصلية: ","Original invoice reference: "),opening["reference"].ToString());

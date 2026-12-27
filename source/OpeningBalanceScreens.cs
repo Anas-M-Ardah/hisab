@@ -45,7 +45,7 @@ public sealed partial class MainWindow
     }
     void OpeningBalancePreviewForm(IReadOnlyList<OpeningBalanceInput> input,DateTime cutoff,Action? closeEditor=null)
     {
-        var preview=A.PreviewOpeningBalances(input,cutoff);var(w,p,finish)=Dialog(T("مراجعة الذمم الافتتاحية","Review opening balances"),1100,false);
+        var preview=A.PreviewOpeningBalances(input,cutoff);var(w,p,finish)=Dialog(T("مراجعة الذمم الافتتاحية","Review opening balances"),1100,false);w.Tag=PendingSave;
         var data=new DataTable();foreach(string c in new[]{"account","reference","original","due","amount","mode","error"})data.Columns.Add(c);
         foreach(var row in preview)data.Rows.Add(row.Input.AccountCode+" · "+(S.Accounts().FirstOrDefault(a=>a.Code==row.Input.AccountCode.Trim()) is Account account?S.LocalName("accounts",account.Id,vm.Arabic):row.Party),row.Input.Reference,row.Input.OriginalDate.ToString("yyyy-MM-dd"),row.Input.DueDate.ToString("yyyy-MM-dd"),Store.Money(row.Amount),string.IsNullOrWhiteSpace(row.Input.ExistingJournal)?T("ترحيل جديد","New posting"):row.Input.ExistingJournal,ImportMessage(row.Error));
         var grid=Grid(data,("account",T("الحساب","Account"),2),("reference",T("المرجع","Reference"),1),("original",T("الأصلي","Original"),1),("due",T("الاستحقاق","Due"),1),("amount",T("المبلغ","Amount"),1),("mode",T("الطريقة","Mode"),1),("error",T("التحقق","Validation"),2));ConfigureOpeningGrid(grid);grid.MaxHeight=300;p.Children.Add(grid);

@@ -74,7 +74,7 @@ public sealed partial class MainWindow
         var footer=new Border{BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,1,0,0),Child=count};DockPanel.SetDock(footer,Dock.Bottom);layout.Children.Add(footer);layout.Children.Add(content);return layout;
     }
 
-    static readonly HashSet<string> NumericPaths=new(){"Qty","Price","Discount","Amount","Quantity","Cost","AmountText","DebitText","CreditText","amount_text"};
+    static readonly HashSet<string> NumericPaths=new(){"Qty","Price","Discount","Amount","Quantity","Cost","AmountText","DebitText","CreditText","amount_text","."};
     // Line-item tables inside forms: scale with the saved text size, align figures, and hand the mouse wheel back to the form when the table has nothing left to scroll.
     void StyleEditorGrid(DataGrid grid,int visibleRows=3)
     {
@@ -83,7 +83,7 @@ public sealed partial class MainWindow
         foreach(var column in grid.Columns.OfType<DataGridTextColumn>())
         {
             var full=(column.Binding as Binding)?.Path.Path;var path=full?.Trim('[',']');if(path==null)continue;
-            column.ElementStyle=TableCell(full!,NumericPaths.Contains(path),code:CodeFields.Contains(path));column.HeaderStyle=TableHeader(NumericPaths.Contains(path),column.Header?.ToString()??"");
+            column.ElementStyle=TableCell(path=="."?"":full!,NumericPaths.Contains(path),code:CodeFields.Contains(path));column.HeaderStyle=TableHeader(NumericPaths.Contains(path),column.Header?.ToString()??"");
             if(!NumericPaths.Contains(path))continue;column.MinWidth=Math.Max(column.MinWidth,UiTheme.Size(Resources,"Type.Table")*6);
             if(path is "Qty" or "Price" or "Discount"){var binding=(Binding)column.Binding;binding.StringFormat="N3";binding.ConverterCulture=CultureInfo.InvariantCulture;}
         }
@@ -168,7 +168,7 @@ public sealed partial class MainWindow
             if(commands.Count>0){var footer=FormFooter(fields.Tag is TextBlock summary?new TotalsBlock(summary,Resources):null,commands);DockPanel.SetDock(footer,Dock.Bottom);layout.Children.Insert(0,footer);}}
         else return;
         System.Windows.Documents.TextElement.SetFontSize(layout,UiTheme.Size(Resources,"Type.Body"));window.Background=UiTheme.Brush(Resources,"Brush.Surface");
-        var header=new DockPanel();var cancel=Styled(Btn(T("إلغاء","Cancel"),window.Close),"QuietButton");cancel.Margin=new Thickness(16,0,-12,0);if(hasClose)cancel.Visibility=Visibility.Collapsed;DockPanel.SetDock(cancel,Dock.Right);header.Children.Add(cancel);var label=Text(title,24,true);label.VerticalAlignment=VerticalAlignment.Center;label.Margin=new Thickness(0,4,0,4);header.Children.Add(label);
+        var header=new DockPanel();var cancel=Styled(Btn(IsViewOnly(window,fields)?T("إغلاق","Close"):T("إلغاء","Cancel"),window.Close),"QuietButton");cancel.Margin=new Thickness(16,0,-12,0);if(hasClose)cancel.Visibility=Visibility.Collapsed;DockPanel.SetDock(cancel,Dock.Right);header.Children.Add(cancel);var label=Text(title,24,true);label.VerticalAlignment=VerticalAlignment.Center;label.Margin=new Thickness(0,4,0,4);header.Children.Add(label);
         var top=new Border{Child=header,BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,0,0,1),Padding=new Thickness(24,8,24,8)};DockPanel.SetDock(top,Dock.Top);layout.Children.Insert(0,top);
         var error=Text("",18);error.Visibility=Visibility.Collapsed;error.Foreground=UiTheme.Brush(Resources,"Brush.Danger");error.Background=UiTheme.Brush(Resources,"Brush.DangerTint");error.Padding=new Thickness(24,10,24,10);error.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetLiveSetting(error,System.Windows.Automation.AutomationLiveSetting.Assertive);DockPanel.SetDock(error,Dock.Top);layout.Children.Insert(1,error);formErrors[window]=error;window.Closed+=(_,_)=>formErrors.Remove(window);
         window.MaxWidth=Math.Max(500,SystemParameters.WorkArea.Width-32);window.UseLayoutRounding=true;FitDialog(window,viewport);

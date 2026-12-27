@@ -85,6 +85,7 @@ Elevation: popups and menus only.
 - A date that is only displayed is `yyyy-MM-dd`. A date picker shows the same while it is not being typed in; when the caret enters, it shows the Windows format it accepts.
 - Icons, ticks and logos do not mirror. Disclosure arrows do.
 - No letter-spacing. Wrapped Arabic gets 1.5 line height.
+- Digits are 0-9 in both languages, dates and counts included (`MainWindow.Digits`).
 - Money keeps three decimals. Zero is quiet (Secondary) in tables, so real amounts stand out.
 
 ## 5. Components
@@ -103,7 +104,7 @@ Elevation: popups and menus only.
 | **Status pill** | Section 2 tones |
 | **Totals block** | One label and one figure per line, figures share an edge, a rule above the result. Only the result is SemiBold, its figure in the Title size |
 | **Empty table** | Says it is empty, in the middle of the space under the headings |
-| **Form** | Title and Cancel on top, fields in columns when there is room, footer with the totals and the main action together at the end, on the side of the amount columns |
+| **Form** | Title and Cancel on top (Close when there is nothing to save), fields in columns when there is room, footer with the totals and the main action together at the end, on the side of the amount columns |
 | **Menu, tooltip, calendar** | Same surface, outline, radius and type as the dropdown |
 | **Scrollbar** | One slim style for the whole app. Thumb at least 28. On pages and forms it lies over the margin, so no edge moves when it appears |
 | **Inline error** | Red tint box under the form title, announced to screen readers |

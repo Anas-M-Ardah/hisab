@@ -22,10 +22,10 @@ public sealed class StatusTone(ResourceDictionary resources,bool tint):IValueCon
 {
     static readonly Dictionary<string,string> Tones=new()
     {
-        ["ساري"]="Success",["Reversed"]="Danger",["محفوظ"]="Success",["Posted"]="Success",["مقبول"]="Success",["Accepted"]="Success",["نشط"]="Success",["Active"]="Success",["تم البيع"]="Success",["Fulfilled"]="Success",["محصل / مصروف"]="Success",["Cleared"]="Success",["جديد"]="Success",["New"]="Success",["Received"]="Success",["Completed"]="Success",
-        ["قيد الانتظار"]="Warning",["Pending"]="Warning",["مفتوح"]="Warning",["Open"]="Warning",["لدى المورد"]="Warning",["At supplier"]="Warning",["Partial"]="Warning",
-        ["ملغى"]="Danger",["Cancelled"]="Danger",["مرتجع"]="Danger",["Bounced"]="Danger",["مرفوض"]="Danger",["Declined"]="Danger",["منتهي الصلاحية"]="Danger",["منتهي"]="Danger",["Expired"]="Danger",["خطأ"]="Danger",["Error"]="Danger",
-        ["مرسل"]="Info",["Sent"]="Info",["محول لفاتورة"]="Info",["Converted"]="Info",["رصيد افتتاحي"]="Info",["Opening stock"]="Info",["تم الاستبدال"]="Info",["Replaced"]="Info",["Issued"]="Info"
+        ["ساري"]="Success",["Reversed"]="Danger",["محفوظ"]="Success",["Posted"]="Success",["مقبول"]="Success",["Accepted"]="Success",["نشط"]="Success",["Active"]="Success",["تم البيع"]="Success",["Fulfilled"]="Success",["محصل / مصروف"]="Success",["Cleared"]="Success",["جديد"]="Success",["New"]="Success",["مستلم"]="Success",["Received"]="Success",["Completed"]="Success",
+        ["قيد الانتظار"]="Warning",["Pending"]="Warning",["مفتوح"]="Warning",["Open"]="Warning",["لدى المورد"]="Warning",["At supplier"]="Warning",["مستلم جزئيًا"]="Warning",["Partly received"]="Warning",
+        ["ملغى"]="Danger",["Cancelled"]="Danger",["ملغى بعد الحفظ"]="Danger",["مرتجع"]="Danger",["Bounced"]="Danger",["مرفوض"]="Danger",["Declined"]="Danger",["منتهي الصلاحية"]="Danger",["منتهي"]="Danger",["Expired"]="Danger",["خطأ"]="Danger",["Error"]="Danger",
+        ["مرسل"]="Info",["Sent"]="Info",["محول لفاتورة"]="Info",["Converted"]="Info",["رصيد افتتاحي"]="Info",["Opening stock"]="Info",["تم الاستبدال"]="Info",["Replaced"]="Info",["معتمد"]="Info",["Issued"]="Info"
     };
     public static string For(string? word)=>word!=null&&Tones.TryGetValue(word,out var tone)?tone:"Neutral";
     public object Convert(object value,Type targetType,object parameter,CultureInfo culture)=>UiTheme.Brush(resources,"Brush."+For(value?.ToString())+(tint?"Tint":""));
