@@ -25,7 +25,7 @@ public sealed partial class MainWindow
     // The history stores its action first, then what the user wrote; only the action is translated.
     string WarrantyNote(string note)
     {
-        foreach(var (stored,shown) in new[]{("Intake / استلام",T("استلام","Intake")),("Free replacement / استبدال مجاني",T("استبدال مجاني","Free replacement")),("Undo replacement / إلغاء الاستبدال",T("إلغاء الاستبدال","Undo replacement")),("Send",T("إرسال للمورد","Send to supplier")),("Receive",T("استلام من المورد","Receive from supplier")),("Close",T("إعادة للعميل وإغلاق","Return to customer & close")),("Dispose",T("إتلاف الجهاز التالف","Dispose faulty device"))})
+        foreach(var (stored,shown) in new[]{("Intake / استلام",T("استلام","Intake")),("Free replacement / استبدال مجاني",T("استبدال مجاني","Free replacement")),("Undo replacement / إلغاء الاستبدال",T("إلغاء الاستبدال","Undo replacement")),("Send",T("إرسال للمورد","Sent to supplier")),("Receive",T("استلام من المورد","Received from supplier")),("Close",T("إعادة للعميل وإغلاق","Returned to customer and closed")),("Dispose",T("إتلاف الجهاز التالف","Faulty device disposed"))})
             if(note==stored||note.StartsWith(stored+": "))return shown+note[stored.Length..];
         return note;
     }
