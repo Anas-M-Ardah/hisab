@@ -26,3 +26,5 @@ The skills used for judgement ask for approval of a direction. The brief approve
 22. **One rule for emphasised rows, on screen and on paper.** Where every row of a statement is marked as a result, as in the cash flow, only the net, total and closing lines stand out.
 23. **A report ends on a whole row** and uses the height the page has left. On a small window the first five rows stay together and the page scrolls.
 24. **In Arabic print the currency has its own cell**, so digits end on the edge of the amounts above.
+25. **Large text gives way in one table, not everywhere.** When names have wrapped and padding is tight and a table is still too wide, the text of that table alone gets smaller, one unit at a time and never below 14. It happens only above text size 20, so a normal choice is never changed. A hidden status or balance is worse than a slightly smaller one.
+26. **The rail gives room back in a narrow window.** Below 1200 with text above 20 it is 216 wide and its labels are 17. Every entry stays; long ones wrap. The visible list ends on a whole entry, and a fade shows there is more once it is scrolled.

@@ -73,6 +73,31 @@ public sealed partial class MainWindow
         var tone=StatusTone.For(word);
         return new Border{Background=UiTheme.Brush(Resources,"Brush."+tone+"Tint"),CornerRadius=new CornerRadius(4),Padding=new Thickness(8,2,8,3),HorizontalAlignment=HorizontalAlignment.Left,VerticalAlignment=VerticalAlignment.Center,Child=new TextBlock{Text=word,Foreground=UiTheme.Brush(Resources,"Brush."+tone),FontSize=UiTheme.Size(Resources,"Type.Caption")}};
     }
+    // In a narrow window with large text the page needs the room more, so the rail's labels go back to a normal reading size.
+    double RailWidth(Border rail,double window)
+    {
+        double normal=window<1000?Math.Min(216,FontSize*11):Math.Clamp(FontSize*(vm.Arabic?11.6:12.8),204,300);bool narrow=FontSize>20&&window<1200;
+        if(narrow){rail.Resources["Type.Nav"]=17.0;rail.Resources["Nav.Height"]=40.0;}else{rail.Resources.Remove("Type.Nav");rail.Resources.Remove("Nav.Height");}
+        return narrow?Math.Min(normal,216):normal;
+    }
+    // The rail's list ends on a whole entry above the settings; once it is scrolled, a fade shows that it goes on.
+    static void WholeRows(DockPanel rail,ScrollViewer view,StackPanel entries)
+    {
+        view.VerticalAlignment=VerticalAlignment.Top;
+        void Fit()
+        {
+            double room=rail.ActualHeight-rail.Children.OfType<FrameworkElement>().Where(part=>part!=view).Sum(part=>part.ActualHeight+part.Margin.Top+part.Margin.Bottom),used=0;if(room<=0)return;
+            foreach(FrameworkElement entry in entries.Children){double next=used+entry.ActualHeight+entry.Margin.Top+entry.Margin.Bottom;if(next>room+.5)break;used=next;}
+            double height=used>0?used:room;if(Math.Abs(view.MaxHeight-height)>.5)view.MaxHeight=height;
+        }
+        void Fade()
+        {
+            if(view.VerticalOffset<1||view.ViewportHeight<=0){view.OpacityMask=null;return;}
+            double edge=24/view.ViewportHeight;bool more=view.VerticalOffset<view.ScrollableHeight-1;
+            view.OpacityMask=new LinearGradientBrush(new GradientStopCollection{new(Colors.Transparent,0),new(Colors.Black,edge),new(Colors.Black,1-edge),new(more?Colors.Transparent:Colors.Black,1)},new Point(0,0),new Point(0,1));
+        }
+        rail.SizeChanged+=(_,_)=>Fit();entries.SizeChanged+=(_,_)=>Fit();view.ScrollChanged+=(_,_)=>Fade();
+    }
     // Commands that need no selected row stay above the table; a border keeps them out of its command bar.
     Border PageActions(params Button[] commands)=>new(){Child=Actions(commands),Margin=new Thickness(0,0,0,4)};
     void AddQuiet(Border actions,params Button[] commands){foreach(var command in commands){Styled(command,"QuietButton");command.Margin=new Thickness(0,0,4,8);((WrapPanel)actions.Child).Children.Add(command);}}
