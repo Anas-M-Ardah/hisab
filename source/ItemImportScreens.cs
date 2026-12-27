@@ -55,6 +55,6 @@ public sealed partial class MainWindow
     void ItemImportRowDetails(ItemImportPlan plan,int index)
     {
         var row=plan.Rows[index];var input=plan.Input[index];var (w,p,_)=Dialog(T("تفاصيل صف ","Row details ")+row.Row,850,false);p.Children.Add(Text(ImportAction(row.Action)+" · "+row.Code,22,true));p.Children.Add(Text(ImportMessage(row.Message),18));
-        foreach(var pair in new[]{("Code",input.Code),("Name",input.Name),("Type",input.Type),("Price",input.Price),("Barcode",input.Barcode),("OpeningQuantity",input.Quantity),("UnitCost",input.Cost),("Serialized",input.Serialized),("Serials",input.Serials)})p.Children.Add(Text(ImportField(pair.Item1)+": "+(pair.Item2.Length==0?"—":pair.Item2),17));w.ShowDialog();
+        foreach(var pair in new[]{("Code",input.Code),("Name",input.Name),("Type",input.Type),("Price",input.Price),("Barcode",input.Barcode),("OpeningQuantity",input.Quantity),("UnitCost",input.Cost),("Serialized",input.Serialized),("Serials",input.Serials)})p.Children.Add(Text(ImportField(pair.Item1)+": "+(pair.Item2.Length==0?"-":pair.Item2),17));w.ShowDialog();
     }
 }

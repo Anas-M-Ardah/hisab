@@ -85,7 +85,7 @@ public sealed partial class MainWindow
         else if(vm.Arabic&&path!=""){Set(FlowDirectionProperty,new Binding(path){Converter=LatinDirection.Instance});Set(TextBlock.TextAlignmentProperty,new Binding(path){Converter=LatinDirection.Instance});}
         if(strong)Set(TextBlock.FontWeightProperty,FontWeights.SemiBold);
         if(quiet)Set(TextBlock.ForegroundProperty,muted);
-        if(figure&&path!="")foreach(var zero in new[]{"0.000","0","—"}){var empty=new DataTrigger{Binding=new Binding(path),Value=zero};empty.Setters.Add(new Setter(TextBlock.ForegroundProperty,muted));empty.Setters.Add(new Setter(TextBlock.FontWeightProperty,FontWeights.Normal));style.Triggers.Add(empty);}
+        if(figure&&path!="")foreach(var zero in new[]{"0.000","0","-"}){var empty=new DataTrigger{Binding=new Binding(path),Value=zero};empty.Setters.Add(new Setter(TextBlock.ForegroundProperty,muted));empty.Setters.Add(new Setter(TextBlock.FontWeightProperty,FontWeights.Normal));style.Triggers.Add(empty);}
         if(quiet||figure){var selected=new DataTrigger{Binding=new Binding(nameof(DataGridRow.IsSelected)){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGridRow),1)},Value=true};selected.Setters.Add(new Setter(TextBlock.ForegroundProperty,UiTheme.Brush(Resources,"Brush.SelectionText")));style.Triggers.Add(selected);}
         return style;
     }
