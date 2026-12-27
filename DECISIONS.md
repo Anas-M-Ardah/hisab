@@ -74,3 +74,16 @@ Highest on the first four principles, and its signature (red margin rule, green 
 - When the columns are wider than the table, all of them are fixed in one step. Narrowing one at a time does not work, because WPF gives the freed width to the others.
 - Printed tables that are too wide for the page let dates and words wrap before a figure may break.
 - Text boxes that grow with their lines ask for three quarters of a letter height more than the text (InkRoom), because their last line lost the dots of final ya in the same way.
+
+## Round five, part A: wording and display
+Stored values, SQL writes, accounting, parsing and save order are unchanged. Everything here only changes what is shown.
+- Text size 18 is preselected in the welcome window only when the ledger has no users, no finished setup and no documents. Any other ledger keeps its saved size; a saved size that is not in the short list is added to it, so it stays selected.
+- Party label on documents: addressed for a sale, "received from" and "paid to" for money, otherwise by the type of the party's account. A document whose party is neither customer nor supplier says "Account".
+- States and roles are translated in extra display columns or after reading, never in SQL. The role form still saves Admin, Accountant or Viewer.
+- Confirmation texts that named a line by its internal number now name the item or the receipt.
+- A stock count reversed after posting reads "ملغى بعد الحفظ" in Arabic, so it is not confused with a count cancelled before posting.
+- Reading dialogs (Reading / ReadingDialog in MainWindow.cs) end in Close. The device list keeps its own Save warranty button beside it.
+- Line total: rounded per line like AccountingService.Calculate, so the lines add up to the net, or to the total when prices include tax. It is computed for display, so sorting by it uses its own comparison and does not change the saved order.
+- Sorting by number was added to: total (quotations), on order and suggested (reorder), line total, debit and credit (journal), amount (split voucher, cheques, allocations), quantity and cost (order transfer).
+- Digits are 0-9 in every editable file. Arabic-Indic digits remain in frozen files: AccountingService, EncryptedStorage, PersonalMode, StoreV2, the demo payment terms in PreviewData, and the print test sentence in Diagnostics, whose purpose is to test those digits.
+- A purely Arabic name keeps its brackets on the correct sides on an English page.

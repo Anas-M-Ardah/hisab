@@ -42,6 +42,8 @@ public static partial class Ledger
     {
         // Without Arabic letters the whole text reads left to right, even on an Arabic page: 75" DLED 4K.
         if(!ArabicLetter().IsMatch(text)){yield return new Run(text){FlowDirection=FlowDirection.LeftToRight};yield break;}
+        // A purely Arabic name keeps its brackets on the right sides of an English page.
+        if(!NeedsRuns().IsMatch(text)){yield return new Run(text){FlowDirection=FlowDirection.RightToLeft};yield break;}
         int from=0;
         foreach(Match match in LatinRun().Matches(text))
         {
@@ -53,7 +55,7 @@ public static partial class Ledger
     }
     static void Show(TextBlock block,string text)
     {
-        if(!NeedsRuns().IsMatch(text)){block.Text=text;return;}
+        if(!NeedsRuns().IsMatch(text)&&text.IndexOfAny(['(',')','[',']'])<0){block.Text=text;return;}
         block.Inlines.Clear();foreach(var run in Runs(text))block.Inlines.Add(run);System.Windows.Automation.AutomationProperties.SetName(block,text);
     }
     [GeneratedRegex(@"[A-Za-z0-9]")] private static partial Regex NeedsRuns();
@@ -71,12 +73,20 @@ public sealed class StatusToneConverter:IValueConverter
 {
     static readonly Dictionary<string,string> tones=new(StringComparer.Ordinal)
     {
-        ["محصل / مصروف"]="Success",["محصل"]="Success",["Cleared"]="Success",["مقبول"]="Success",["Accepted"]="Success",["محول لفاتورة"]="Success",["Converted"]="Success",["تم البيع"]="Success",["Fulfilled"]="Success",["تم الاستبدال"]="Success",["Replaced"]="Success",["Completed"]="Success",["جديد"]="Success",["New"]="Success",
-        ["قيد الانتظار"]="Warning",["Pending"]="Warning",["منتهي الصلاحية"]="Warning",["منتهي"]="Warning",["Expired"]="Warning",["مفتوح"]="Warning",["Open"]="Warning",
-        ["ملغى"]="Danger",["Cancelled"]="Danger",["Reversed"]="Danger",["مرتجع"]="Danger",["Bounced"]="Danger",["مرفوض"]="Danger",["Declined"]="Danger",["خطأ"]="Danger",["Error"]="Danger",
-        ["مرسل"]="Info",["Sent"]="Info",["نشط"]="Info",["ساري"]="Info",["Active"]="Info",["لدى المورد"]="Info",["At supplier"]="Info",["رصيد افتتاحي"]="Info",["Opening stock"]="Info"
+        ["محصل / مصروف"]="Success",["محصل"]="Success",["Cleared"]="Success",["مقبول"]="Success",["Accepted"]="Success",["محول لفاتورة"]="Success",["Converted"]="Success",["تم البيع"]="Success",["Fulfilled"]="Success",["تم الاستبدال"]="Success",["Replaced"]="Success",["Completed"]="Success",["جديد"]="Success",["New"]="Success",["مستلم"]="Success",["Received"]="Success",
+        ["قيد الانتظار"]="Warning",["Pending"]="Warning",["منتهي الصلاحية"]="Warning",["منتهي"]="Warning",["Expired"]="Warning",["مفتوح"]="Warning",["Open"]="Warning",["مستلم جزئيًا"]="Warning",["Partly received"]="Warning",
+        ["ملغى"]="Danger",["ملغى بعد الحفظ"]="Danger",["Cancelled"]="Danger",["Reversed"]="Danger",["مرتجع"]="Danger",["Bounced"]="Danger",["مرفوض"]="Danger",["Declined"]="Danger",["خطأ"]="Danger",["Error"]="Danger",
+        ["معتمد"]="Info",["Issued"]="Info",["مرسل"]="Info",["Sent"]="Info",["نشط"]="Info",["ساري"]="Info",["Active"]="Info",["لدى المورد"]="Info",["At supplier"]="Info",["رصيد افتتاحي"]="Info",["Opening stock"]="Info"
     };
     public object Convert(object value,Type targetType,object parameter,CultureInfo culture)=>tones.GetValueOrDefault(value?.ToString()??"","Neutral");
+    public object ConvertBack(object value,Type targetType,object parameter,CultureInfo culture)=>throw new NotSupportedException();
+}
+
+// Quantity x price - discount, rounded exactly as AccountingService.Calculate rounds a line before it adds the lines up.
+public sealed class LineTotalConverter:IValueConverter
+{
+    public static long Total(InvoiceLine line)=>Store.M(line.Qty*line.Price-line.Discount);
+    public object Convert(object value,Type targetType,object parameter,CultureInfo culture)=>value is InvoiceLine line?Store.Money(Total(line)):"";
     public object ConvertBack(object value,Type targetType,object parameter,CultureInfo culture)=>throw new NotSupportedException();
 }
 
@@ -146,7 +156,7 @@ public sealed class PageLine:Panel
         double natural=Math.Ceiling(Company.DesiredSize.Width)+2,today=Today.DesiredSize.Width+Gap,room=available.Width-Pages.DesiredSize.Width-Commands.DesiredSize.Width-Gap*2;
         // A name that does not fit whole takes a line of its own; only one longer than the window is shortened.
         stacked=room<natural;if(stacked)room=available.Width-Gap*2;
-        dated=natural+today<=room;name=Math.Min(natural,Math.Max(0,room));Company.Measure(new(name,double.PositiveInfinity));if(!dated)Today.Measure(default);
+        dated=natural+today<=room;name=Math.Min(natural,Math.Max(0,room));Company.Measure(new(name,double.PositiveInfinity));Today.Visibility=dated?Visibility.Visible:Visibility.Hidden;if(!dated)Today.Measure(default);
         double line=Math.Max(Company.DesiredSize.Height,Today.DesiredSize.Height);
         if(!stacked)return new(available.Width,Math.Max(line,Math.Max(Pages.DesiredSize.Height,Commands.DesiredSize.Height)));
         Pages.Measure(new(Math.Max(0,available.Width-Commands.DesiredSize.Width),double.PositiveInfinity));return new(available.Width,line+6+Math.Max(Pages.DesiredSize.Height,Commands.DesiredSize.Height));

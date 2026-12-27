@@ -82,7 +82,7 @@ public sealed partial class MainWindow
         var footer=new Border{Background=UiTheme.Brush(Resources,"Brush.Head"),BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,1,0,0),Child=count};DockPanel.SetDock(footer,Dock.Bottom);layout.Children.Add(footer);layout.Children.Add(content);return layout;
     }
 
-    static readonly HashSet<string> NumericPaths=new(){"Qty","Price","Discount","Amount","Quantity","Cost","AmountText","DebitText","CreditText","amount_text"};
+    static readonly HashSet<string> NumericPaths=new(){"Qty","Price","Discount","Amount","Quantity","Cost","AmountText","DebitText","CreditText","amount_text","."};
     // Line-item tables inside forms: scale with the saved text size, align figures, and hand the mouse wheel back to the form when the table has nothing left to scroll.
     void StyleEditorGrid(DataGrid grid,int visibleRows=3)
     {
@@ -173,7 +173,7 @@ public sealed partial class MainWindow
         else return;
         // A form that already ends with its own Close needs no second button that does the same.
         var footer=layout.Children.OfType<LedgerFooter>().FirstOrDefault();string close=T("إغلاق","Close");
-        if(footer!=null&&!footer.Buttons.Any(b=>b.Content?.ToString()==close))footer.Add(Btn(T("إلغاء","Cancel"),window.Close),first:true);
+        if(footer!=null&&!footer.Buttons.Any(b=>b.Content?.ToString()==close))footer.Add(Btn(window.Tag is "reading"?close:T("إلغاء","Cancel"),window.Close),first:true);
         TextElement.SetFontSize(layout,TypeSize("Body"));layout.Background=UiTheme.Brush(Resources,"Brush.Surface");
         var label=Text(title,24,true);label.Margin=new Thickness(24,12,24,10);var header=new Border{BorderBrush=UiTheme.Brush(Resources,"Brush.Divider"),BorderThickness=new Thickness(0,0,0,1),Child=label};DockPanel.SetDock(header,Dock.Top);layout.Children.Insert(0,header);
         var error=Text("",18);error.Visibility=Visibility.Collapsed;error.FontWeight=FontWeights.SemiBold;error.Foreground=UiTheme.Brush(Resources,"Brush.Danger");error.Background=UiTheme.Brush(Resources,"Brush.Danger.Tint");error.Padding=new Thickness(24,8,24,8);error.Margin=new Thickness(0);System.Windows.Automation.AutomationProperties.SetLiveSetting(error,System.Windows.Automation.AutomationLiveSetting.Assertive);DockPanel.SetDock(error,Dock.Top);layout.Children.Insert(1,error);formErrors[window]=error;window.Closed+=(_,_)=>formErrors.Remove(window);

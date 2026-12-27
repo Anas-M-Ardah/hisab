@@ -32,7 +32,7 @@ public sealed partial class MainWindow
     void OpenHistorySource(ItemHistoryEntry r){if(r.Source=="reservation")ReservationDetails(r.Id);else ShowDocument(r.Id);}
     void ItemHistoryDetails(ItemHistoryEntry r)
     {
-        var (w,p,finish)=Dialog(T("تفاصيل الحركة","Activity details")+" · "+r.Number,850,false);
+        var (w,p,finish)=ReadingDialog(T("تفاصيل الحركة","Activity details")+" · "+r.Number,850);
         p.Children.Add(Text(HistoryKind(r.Kind)+" · "+HistoryState(r.State)+" · "+r.Date.ToString("yyyy-MM-dd"),20,true));
         p.Children.Add(Text(S.Locations(false).Single(l=>l.Id==r.Location).Name,18));if(r.Party is long party)p.Children.Add(Text(S.LocalName("accounts",party,vm.Arabic),18));
         p.Children.Add(Text(T("كمية المستند: ","Document quantity: ")+Store.D(r.DocumentQuantity)+T(" · وارد / صادر: "," · In / out: ")+Store.D(r.Incoming)+" / "+Store.D(r.Outgoing),18));

@@ -27,6 +27,18 @@ public sealed partial class MainWindow
     static readonly HashSet<string> DateFields=["date","due_date","expires","start","end","expected","original","due","received"];
     static readonly HashSet<string> FigureFields=["balance","own","amount","price","qty","reserved","available","incoming","outgoing","amount_text","total","size","onorder","suggested","expected_qty"];
     static readonly HashSet<string> StatusFields=["state","state_text","status"];
+    // The line total is worked out for display and is not a field of the line, so sorting by it needs its own comparison.
+    static void SortByLineTotal(DataGrid grid)
+    {
+        grid.Sorting+=(_,e)=>
+        {
+            if(CollectionViewSource.GetDefaultView(grid.ItemsSource) is not ListCollectionView view)return;
+            if(e.Column.SortMemberPath!="LineTotal"){view.CustomSort=null;return;}
+            e.Handled=true;bool down=e.Column.SortDirection==System.ComponentModel.ListSortDirection.Ascending;foreach(var column in grid.Columns)column.SortDirection=null;
+            e.Column.SortDirection=down?System.ComponentModel.ListSortDirection.Descending:System.ComponentModel.ListSortDirection.Ascending;
+            view.CustomSort=Comparer<InvoiceLine>.Create((a,b)=>LineTotalConverter.Total(a).CompareTo(LineTotalConverter.Total(b))*(down?-1:1));
+        };
+    }
     // The red margin rule stands once per table, in front of the first figures.
     void RuleBefore(DataGridColumn column)
     {

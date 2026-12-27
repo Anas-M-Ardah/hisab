@@ -83,7 +83,7 @@ public sealed partial class MainWindow
         }
         var tax=Result(T("التاريخ / المستند","Date / document"),T("نوع الحركة","Event type"),T("وعاء المبيعات JOD","Sales base JOD"),T("ضريبة المخرجات JOD","Output tax JOD"),T("وعاء المشتريات JOD","Purchase base JOD"),T("ضريبة المدخلات JOD","Input tax JOD"));long sales=0,output=0,purchases=0,input=0;
         foreach(DataRow r in A.TaxEvents(from,to).Rows){long n=(long)r["net"]*(long)r["sign"],v=(long)r["tax"]*(long)r["sign"];bool sale=r["kind"].ToString() is "SI" or "SR";if(sale){sales+=n;output+=v;}else{purchases+=n;input+=v;}tax.Rows.Add(r["date"]+" / "+r["number"],Kind((string)r["kind"]),sale?Store.Money(n):"",sale?Store.Money(v):"",sale?"":Store.Money(n),sale?"":Store.Money(v));}
-        tax.Rows.Add(T("إجمالي ورقة العمل الأردنية","Jordan worksheet totals"),"",Store.Money(sales),Store.Money(output),Store.Money(purchases),Store.Money(input));tax.Rows.Add(T("صافي المخرجات ناقص المدخلات","Net output less input tax"),Store.Money(output-input),"","","","");return tax;
+        tax.Rows.Add(T("إجمالي ورقة العمل الأردنية","Jordan worksheet totals"),"",Store.Money(sales),Store.Money(output),Store.Money(purchases),Store.Money(input));tax.Rows.Add(T("صافي المخرجات ناقص المدخلات","Net output less input tax"),"","",Store.Money(output-input),"","");return tax;
     }
     FlowDocument InvoiceReview(string title,string party,DateTime date,List<InvoiceLine> lines,Totals totals,decimal paid,decimal vat,bool inclusive,string note)
     {
@@ -98,6 +98,12 @@ public sealed partial class MainWindow
     {
         bool accepted=false;var (w,p,finish)=Dialog(T("راجع الفاتورة قبل حفظها","Review invoice before saving"),1000,false);var view=new FlowDocumentScrollViewer{Document=doc,Height=480,IsToolBarVisible=false};p.Children.Add(view);p.Children.Add(Actions(Btn(T("تأكيد وحفظ","Confirm & save"),()=>{accepted=true;finish();},true),Btn(T("رجوع للتعديل","Back to edit"),finish)));w.ShowDialog();return accepted;
     }
+    // Who the document speaks to: a bill is addressed, money is received or paid, anything else names the party by its account type.
+    string PartyLabel(string kind,long party)=>kind switch
+    {
+        "SI"=>T("إلى: ","Bill to: "),"RC" or "CR"=>T("استلمنا من: ","Received from: "),"PV" or "CP"=>T("دفعنا إلى: ","Paid to: "),
+        _=>UiAccounts().FirstOrDefault(a=>a.Id==party)?.Kind switch{"Customer"=>T("العميل: ","Customer: "),"Supplier"=>T("المورد: ","Supplier: "),_=>T("الحساب: ","Account: ")}
+    };
     public void ShowDocument(long id)
     {
         var row=S.Table("SELECT d.*,coalesce(a.name,'') party_name FROM documents d LEFT JOIN accounts a ON a.id=d.party WHERE d.id=@p0",id).Rows[0];bool combined=row["receipt_group"]!=DBNull.Value;var title=(combined?T("سند قبض بشيكات","Cheque receipt"):Kind((string)row["kind"]))+" · "+(combined?S.Scalar("SELECT number FROM documents WHERE id=@p0",row["receipt_group"]):row["number"]);
@@ -107,7 +113,7 @@ public sealed partial class MainWindow
         void Picture(string field,double width,double height,TableCell? head=null){if(row[field] is byte[] bytes&&bytes.Length>0){using var stream=new MemoryStream(bytes);var bitmap=new System.Windows.Media.Imaging.BitmapImage();bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();var picture=new BlockUIContainer(new Image{Source=bitmap,MaxWidth=width,MaxHeight=height,Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Left});if(head==null)doc.Blocks.Add(picture);else{picture.Margin=new(0,0,0,8);head.Blocks.InsertBefore(head.Blocks.FirstBlock,picture);}}}
         Picture("logo",160,80,Letterhead(doc));
         if(!combined&&(long)row["reversed"]==1)Paragraph(doc,T("ملغى. هذا المستند لا يمثل حركة سارية","CANCELLED. This document is no longer active"),true);
-        var address="";if(row["party_name"].ToString()!=""){Fact(doc,T("إلى: ","Bill to: "),Brand(vm.Arabic?"party_name_ar":"party_name_en",Brand("party_name",row["party_name"].ToString()!)));address=Brand(vm.Arabic?"party_address_ar":"party_address_en");}Fact(doc,T("التاريخ: ","Date: "),row["date"]);if(address!="")Fact(doc,"",address);if(!combined&&row["due_date"].ToString()!="")Fact(doc,T("تاريخ الاستحقاق: ","Due date: "),row["due_date"]);
+        var address="";if(row["party_name"].ToString()!=""){Fact(doc,PartyLabel((string)row["kind"],(long)row["party"]),Brand(vm.Arabic?"party_name_ar":"party_name_en",Brand("party_name",row["party_name"].ToString()!)));address=Brand(vm.Arabic?"party_address_ar":"party_address_en");}Fact(doc,T("التاريخ: ","Date: "),row["date"]);if(address!="")Fact(doc,"",address);if(!combined&&row["due_date"].ToString()!="")Fact(doc,T("تاريخ الاستحقاق: ","Due date: "),row["due_date"]);
         if(row["kind"].ToString() is "OC" or "OS"){
             var opening=S.Table("SELECT o.*,d.number source_number FROM opening_balances o LEFT JOIN documents d ON d.id=o.source_doc WHERE o.doc=@p0",id).Rows[0];
             Fact(doc,T("مرجع الفاتورة الأصلية: ","Original invoice reference: "),opening["reference"]);
