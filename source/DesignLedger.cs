@@ -154,7 +154,7 @@ public sealed class PageLine:Panel
     {
         var free=new Size(double.PositiveInfinity,double.PositiveInfinity);foreach(UIElement child in InternalChildren)child.Measure(free);
         double natural=Math.Ceiling(Company.DesiredSize.Width)+2,today=Today.DesiredSize.Width+Gap,room=available.Width-Pages.DesiredSize.Width-Commands.DesiredSize.Width-Gap*2;
-        // A name that does not fit whole takes a line of its own; only one longer than the window is shortened.
+        // A name that does not fit whole takes a line of its own; one longer than the window wraps in full.
         stacked=room<natural;if(stacked)room=available.Width-Gap*2;
         dated=natural+today<=room;name=Math.Min(natural,Math.Max(0,room));Company.Measure(new(name,double.PositiveInfinity));Today.Visibility=dated?Visibility.Visible:Visibility.Hidden;if(!dated)Today.Measure(default);
         double line=Math.Max(Company.DesiredSize.Height,Today.DesiredSize.Height);

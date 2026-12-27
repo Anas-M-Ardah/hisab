@@ -99,8 +99,10 @@ public sealed partial class MainWindow
         bool accepted=false;var (w,p,finish)=Dialog(T("راجع الفاتورة قبل حفظها","Review invoice before saving"),1000,false);var view=PageView(doc,480);p.Children.Add(view);p.Children.Add(Actions(Btn(T("تأكيد وحفظ","Confirm & save"),()=>{accepted=true;finish();},true),Btn(T("رجوع للتعديل","Back to edit"),finish)));w.ShowDialog();return accepted;
     }
     // Who the document speaks to: a bill is addressed, money is received or paid, anything else names the party by its account type.
-    string PartyLabel(string kind,long party)=>kind switch
+    string PartyLabel(string kind,long party,long id)=>kind switch
     {
+        // A cleared cheque is money in when the document debits its cash account, otherwise money out.
+        "CC"=>PartyLabel(Convert.ToInt64(S.Scalar("SELECT coalesce(sum(e.debit),0) FROM entries e JOIN documents d ON d.id=e.doc WHERE d.id=@p0 AND e.account=d.cash",id))>0?"CR":"CP",party,id),
         "SI"=>T("إلى: ","Bill to: "),"RC" or "CR"=>T("استلمنا من: ","Received from: "),"PV" or "CP"=>T("دفعنا إلى: ","Paid to: "),
         _=>UiAccounts().FirstOrDefault(a=>a.Id==party)?.Kind switch{"Customer"=>T("العميل: ","Customer: "),"Supplier"=>T("المورد: ","Supplier: "),_=>T("الحساب: ","Account: ")}
     };
@@ -113,7 +115,7 @@ public sealed partial class MainWindow
         void Picture(string field,double width,double height,TableCell? head=null){if(row[field] is byte[] bytes&&bytes.Length>0){using var stream=new MemoryStream(bytes);var bitmap=new System.Windows.Media.Imaging.BitmapImage();bitmap.BeginInit();bitmap.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;bitmap.StreamSource=stream;bitmap.EndInit();bitmap.Freeze();var picture=new BlockUIContainer(new Image{Source=bitmap,MaxWidth=width,MaxHeight=height,Stretch=Stretch.Uniform,HorizontalAlignment=HorizontalAlignment.Left});if(head==null)doc.Blocks.Add(picture);else{picture.Margin=new(0,0,0,8);head.Blocks.InsertBefore(head.Blocks.FirstBlock,picture);}}}
         Picture("logo",160,80,Letterhead(doc));
         if(!combined&&(long)row["reversed"]==1)Paragraph(doc,T("ملغى. هذا المستند لا يمثل حركة سارية","CANCELLED. This document is no longer active"),true);
-        var address="";if(row["party_name"].ToString()!=""){Fact(doc,PartyLabel((string)row["kind"],(long)row["party"]),Brand(vm.Arabic?"party_name_ar":"party_name_en",Brand("party_name",row["party_name"].ToString()!)));address=Brand(vm.Arabic?"party_address_ar":"party_address_en");}Fact(doc,T("التاريخ: ","Date: "),row["date"]);if(address!="")Fact(doc,"",address);if(!combined&&row["due_date"].ToString()!="")Fact(doc,T("تاريخ الاستحقاق: ","Due date: "),row["due_date"]);
+        var address="";if(row["party_name"].ToString()!=""){Fact(doc,PartyLabel((string)row["kind"],(long)row["party"],id),Brand(vm.Arabic?"party_name_ar":"party_name_en",Brand("party_name",row["party_name"].ToString()!)));address=Brand(vm.Arabic?"party_address_ar":"party_address_en");}Fact(doc,T("التاريخ: ","Date: "),row["date"]);if(address!="")Fact(doc,"",address);if(!combined&&row["due_date"].ToString()!="")Fact(doc,T("تاريخ الاستحقاق: ","Due date: "),row["due_date"]);
         if(row["kind"].ToString() is "OC" or "OS"){
             var opening=S.Table("SELECT o.*,d.number source_number FROM opening_balances o LEFT JOIN documents d ON d.id=o.source_doc WHERE o.doc=@p0",id).Rows[0];
             Fact(doc,T("مرجع الفاتورة الأصلية: ","Original invoice reference: "),opening["reference"]);

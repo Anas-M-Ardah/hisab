@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -71,6 +72,13 @@ public sealed partial class MainWindow
         if(figure)return MainFigures.Contains(field)||new[]{"الرصيد","الإجمالي","صافي","Balance","Total","Net"}.Any(heading.StartsWith)?1:3;
         return StatusFields.Contains(field)?4:DateFields.Contains(field)||field is "Due"?5:6;
     }
+    [GeneratedRegex("^رصيد (مدين|دائن)|^(Debit|Credit) balance")] private static partial Regex BalancePair();
+    // The credit column that belongs to a debit column, or the other way round.
+    static DataGridColumn? Twin(List<DataGridColumn> columns,DataGridColumn column)
+    {
+        string heading=column.Header?.ToString()??"",other=heading.Contains("مدين")?heading.Replace("مدين","دائن"):heading.Contains("دائن")?heading.Replace("دائن","مدين"):heading.Contains("Debit")?heading.Replace("Debit","Credit"):heading.Replace("Credit","Debit");
+        return other==heading?null:columns.FirstOrDefault(c=>c.Header?.ToString()==other);
+    }
     // Every column keeps room for its longest figure, code or word. The text may ease down by a tenth; when that is not enough, the row becomes a record.
     void FitColumns(LedgerGrid grid)
     {
@@ -126,8 +134,16 @@ public sealed partial class MainWindow
             if(size<least)
             {
                 // The most important columns stay, up to the first that has no room; so a pair of figures is not split by a lucky narrow one.
-                size=natural;double taken=0;
-                foreach(var column in columns.OrderBy(c=>needs[c].Rank).ThenBy(c=>c.DisplayIndex)){var n=needs[column];double need=n.Roomy+n.Chrome;if(n.Rank==0&&n.Roomy>0)need=Math.Min(need,cap);if(fold.Count>0||taken>0&&taken+need>room)fold.Add(column);else{taken+=need;column.MinWidth=Math.Ceiling(need);}}
+                size=natural;double taken=0;var done=new HashSet<DataGridColumn>();
+                double Need(DataGridColumn c){var n=needs[c];return n.Rank==0&&n.Roomy>0?Math.Min(n.Roomy+n.Chrome,cap):n.Roomy+n.Chrome;}
+                // With no single balance in the table, the debit and credit balances are what the row is about.
+                bool single=needs.Values.Any(n=>n.Rank==1);int Order(DataGridColumn c)=>!single&&Twin(columns,c)!=null&&BalancePair().IsMatch(c.Header.ToString()!)?1:needs[c].Rank;
+                foreach(var column in columns.OrderBy(Order).ThenBy(c=>c.DisplayIndex))
+                {
+                    // A debit figure without its credit figure misleads, so the two stay together or move together.
+                    if(done.Contains(column))continue;DataGridColumn[] unit=Twin(columns,column) is {} twin?[column,twin]:[column];double need=unit.Sum(Need);done.UnionWith(unit);
+                    if(fold.Count>0||taken>0&&taken+need>room)fold.AddRange(unit);else{taken+=need;foreach(var part in unit)part.MinWidth=Math.Ceiling(Need(part));}
+                }
                 fold=columns.Where(fold.Contains).ToList();
             }
             else foreach(var column in columns){var n=needs[column];column.MinWidth=Math.Ceiling(text(n)*size/natural+n.Chrome-(narrow?Give(n):0));}

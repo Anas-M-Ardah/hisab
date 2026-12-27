@@ -97,4 +97,9 @@ Stored values, SQL writes, accounting, parsing and save order are unchanged. Eve
 - Line lists in forms grow with their rows up to one and a half times their usual height, and their names wrap.
 - A form footer that is too narrow puts the totals above the buttons; the total used to be cut there. The accounts page scrolls as a whole when the window is too short for a few rows, like the other data pages.
 - The document preview draws the whole page smaller in a narrow dialog instead of scrolling sideways. Printing is not affected.
+- A debit figure never stays in the row while its credit figure is on the second line (Twin in DesignRecords.cs): the pair is placed as one. The ledger keeps its single balance as the main figure and moves both split balances down; the trial balance, which has no single balance, keeps the pair.
+- The company name wraps in the top bar instead of ending in dots.
+- Section headings and checkbox labels in Settings wrap. The English fields in Arabic Settings and in the two-language name form are written left to right, because brackets and numbers were shown in the wrong order.
+- A cleared cheque (CC) says "received from" when the document debits its cash account and "paid to" otherwise. This is one read-only query.
+- The demo company name in PreviewData.cs is the same text as on the other track, so the images compare fairly.
 - Process slip: some source edits in this part were made with small scripts instead of the edit tool. One sed call removed the CR line endings of three files; they were restored, and the diff was read for damaged Arabic text and hidden characters (none).

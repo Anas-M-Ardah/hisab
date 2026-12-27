@@ -160,7 +160,7 @@ public sealed partial class MainWindow
     void FoldSection(string title,Action build)
     {
         int before=body.Children.Count;build();var content=new StackPanel();foreach(var child in body.Children.Cast<UIElement>().Skip(before).ToList()){body.Children.Remove(child);content.Children.Add(child);}
-        body.Children.Add(new Expander{Header=title,Content=content,Margin=new Thickness(0,0,0,12),Foreground=ink,IsExpanded=false});
+        var section=new Expander{Header=new TextBlock{Text=title,TextWrapping=TextWrapping.Wrap},Content=content,Margin=new Thickness(0,0,0,12),Foreground=ink,IsExpanded=false};System.Windows.Automation.AutomationProperties.SetName(section,title);body.Children.Add(section);
     }
 
     void ArrangeDialog(Window window,StackPanel fields,string title)
