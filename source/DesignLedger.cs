@@ -124,17 +124,63 @@ public static class IsoDates
     }
 }
 
+// Asks for a little more height than the text and hands all of it on, so letters that reach past their line are not clipped.
+public sealed class InkRoom:Decorator
+{
+    protected override Size MeasureOverride(Size available)
+    {
+        if(Child==null)return default;
+        Child.Measure(available);return new(Child.DesiredSize.Width,Math.Min(available.Height,Math.Ceiling(Child.DesiredSize.Height+System.Windows.Documents.TextElement.GetFontSize(this)*.75)));
+    }
+}
+
+// The line under the section tabs: pages, whose ledger this is, the date, then the app's own commands. The name is always shown; the date gives way first.
+public sealed class PageLine:Panel
+{
+    const double Gap=16;
+    bool stacked,dated;double name;
+    UIElement Pages=>InternalChildren[0];UIElement Company=>InternalChildren[1];UIElement Today=>InternalChildren[2];UIElement Commands=>InternalChildren[3];
+    protected override Size MeasureOverride(Size available)
+    {
+        var free=new Size(double.PositiveInfinity,double.PositiveInfinity);foreach(UIElement child in InternalChildren)child.Measure(free);
+        double natural=Math.Ceiling(Company.DesiredSize.Width)+2,today=Today.DesiredSize.Width+Gap,room=available.Width-Pages.DesiredSize.Width-Commands.DesiredSize.Width-Gap*2;
+        // A name that does not fit whole takes a line of its own; only one longer than the window is shortened.
+        stacked=room<natural;if(stacked)room=available.Width-Gap*2;
+        dated=natural+today<=room;name=Math.Min(natural,Math.Max(0,room));Company.Measure(new(name,double.PositiveInfinity));if(!dated)Today.Measure(default);
+        double line=Math.Max(Company.DesiredSize.Height,Today.DesiredSize.Height);
+        if(!stacked)return new(available.Width,Math.Max(line,Math.Max(Pages.DesiredSize.Height,Commands.DesiredSize.Height)));
+        Pages.Measure(new(Math.Max(0,available.Width-Commands.DesiredSize.Width),double.PositiveInfinity));return new(available.Width,line+6+Math.Max(Pages.DesiredSize.Height,Commands.DesiredSize.Height));
+    }
+    protected override Size ArrangeOverride(Size final)
+    {
+        double line=Math.Max(Company.DesiredSize.Height,Today.DesiredSize.Height),top=stacked?line+6:0,height=final.Height-top,commands=Commands.DesiredSize.Width;
+        Pages.Arrange(new(0,top,Math.Max(0,final.Width-commands),height));Commands.Arrange(new(Math.Max(0,final.Width-commands),top,commands,height));
+        double end=stacked?final.Width-Gap:final.Width-commands-Gap,today=dated?Today.DesiredSize.Width:0,y=stacked?6:(final.Height-line)/2;
+        Today.Arrange(new(end-today,y,today,dated?line:0));Company.Arrange(new(end-today-(dated?Gap:0)-name,y,name,line));return final;
+    }
+}
+
 // Label and field share a line when there is room for both; otherwise the label sits above.
 public sealed class FieldRow:Panel
 {
     public double Unit{get;init;}=16;
     public double LineHeight{get;init;}=40;
     bool beside;double labelWidth;
+    // Rows that share a form with two-column rows change sides together with them, so every field keeps one edge.
+    double Least()
+    {
+        for(DependencyObject? at=System.Windows.Media.VisualTreeHelper.GetParent(this);at!=null;at=System.Windows.Media.VisualTreeHelper.GetParent(at))
+        {
+            if(at is FormGrid grid)return grid.Paired?Unit*26:double.PositiveInfinity;
+            if(at is Panel panel&&panel.Children.OfType<FormGrid>().Any())return Unit*52+FormGrid.Gutter;
+        }
+        return Unit*34;
+    }
     protected override Size MeasureOverride(Size available)
     {
         if(InternalChildren.Count<2)return default;
         var label=InternalChildren[0];var field=InternalChildren[1];
-        beside=double.IsFinite(available.Width)&&available.Width>=Unit*26;
+        beside=double.IsFinite(available.Width)&&available.Width>=Least();
         // A full-width row measures its label like the two-column rows around it, so every field starts on the same edge.
         double column=available.Width>=Unit*52+FormGrid.Gutter?(available.Width-FormGrid.Gutter)/2:available.Width;labelWidth=beside?Math.Min(Unit*12.5,column*.32):available.Width;
         label.Measure(new(beside?Math.Max(0,labelWidth-Unit):labelWidth,double.PositiveInfinity));
@@ -181,11 +227,12 @@ public sealed class FormGrid:Panel
 {
     public const double Gutter=32;
     public double Unit{get;init;}=16;
+    public bool Paired{get;private set;}
     int Columns(double width)=>double.IsFinite(width)&&width<Unit*38?1:2;
     IEnumerable<UIElement[]> Rows(int columns)=>InternalChildren.Cast<UIElement>().Where(c=>c.Visibility!=Visibility.Collapsed).Chunk(columns);
     protected override Size MeasureOverride(Size available)
     {
-        int columns=Columns(available.Width);double width=columns==1?available.Width:(available.Width-Gutter)/2,height=0;
+        int columns=Columns(available.Width);Paired=columns==2;double width=columns==1?available.Width:(available.Width-Gutter)/2,height=0;
         foreach(UIElement child in InternalChildren)child.Measure(new(width,double.PositiveInfinity));
         foreach(var row in Rows(columns))height+=row.Max(c=>c.DesiredSize.Height);
         return new(double.IsFinite(available.Width)?available.Width:InternalChildren.Cast<UIElement>().Select(c=>c.DesiredSize.Width).DefaultIfEmpty(0).Max()*2+Gutter,height);

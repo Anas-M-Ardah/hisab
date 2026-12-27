@@ -67,3 +67,10 @@ Highest on the first four principles, and its signature (red margin rule, green 
 - Skipped, needs new calculation: a net amount per line in the invoice form. Skipped, needs changed behaviour: tying more strip commands to the selected row.
 - Printed tables: WPF does not repeat a table head, so PrintedPages in DesignPrint.cs draws the headings again on each page a table runs on to.
 - Table text eases down (never below 14) before a table may scroll sideways. A figure off the edge is worse than a slightly smaller one.
+- Letter dots: the combo box clipped its text at the line height, and final ya and jim in Plex Arabic reach below that. The clip is now the height of the whole box, and text fields lost their vertical padding, so stacked marks have room as well. Measured on a drawing of each control at eight sizes from 14 to 28.
+- Report tables: when only a few rows would be hidden, all rows are shown and the page scrolls; otherwise the table uses the free height and ends on a whole row.
+- Skipped: column headings for the line lists in the purchase order and supplier bill forms. Each line is one text, and the order's confirmation message reads the same texts, so columns would mean changing the data behind them.
+- Column widths look at every row, not the first 200. All texts are ranked by the summed width of their letters and the best 24 are measured exactly. Checked on 3,001 rows with the widest texts near the end: nothing cut, 20 to 66 ms for one fit.
+- When the columns are wider than the table, all of them are fixed in one step. Narrowing one at a time does not work, because WPF gives the freed width to the others.
+- Printed tables that are too wide for the page let dates and words wrap before a figure may break.
+- Text boxes that grow with their lines ask for three quarters of a letter height more than the text (InkRoom), because their last line lost the dots of final ya in the same way.

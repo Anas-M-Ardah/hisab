@@ -10,7 +10,7 @@ public static class UiTheme
         if(SystemParameters.HighContrast)
         {
             foreach(var key in new[]{"Brush.Window","Brush.Surface","Brush.Sunken","Brush.Head","Brush.Nav","Brush.NavHover","Brush.Success.Tint","Brush.Warning.Tint","Brush.Danger.Tint","Brush.Info.Tint","Brush.Neutral.Tint"})resources[key]=SystemColors.WindowBrush;
-            foreach(var key in new[]{"Brush.Text","Brush.Secondary","Brush.NavText","Brush.NavMuted","Brush.Border","Brush.Divider","Brush.Rule","Brush.Focus","Brush.NavFocus","Brush.Success","Brush.Warning","Brush.Danger","Brush.Info","Brush.Neutral"})resources[key]=SystemColors.WindowTextBrush;
+            foreach(var key in new[]{"Brush.Text","Brush.Secondary","Brush.NavText","Brush.NavMuted","Brush.Border","Brush.Divider","Brush.FieldEdge","Brush.Rule","Brush.Focus","Brush.NavFocus","Brush.Success","Brush.Warning","Brush.Danger","Brush.Info","Brush.Neutral"})resources[key]=SystemColors.WindowTextBrush;
             foreach(var key in new[]{"Brush.Primary","Brush.Primary.Hover","Brush.Primary.Pressed","Brush.Selection"})resources[key]=SystemColors.HighlightBrush;
             foreach(var key in new[]{"Brush.OnPrimary","Brush.SelectionText"})resources[key]=SystemColors.HighlightTextBrush;
             // The open tab carries Brush.Text, so it stays on the window colour.

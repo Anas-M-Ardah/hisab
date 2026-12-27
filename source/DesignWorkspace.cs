@@ -33,10 +33,16 @@ public sealed partial class MainWindow
         var cell=new Style(typeof(DataGridCell),column.CellStyle??(Style)FindResource(typeof(DataGridCell)));cell.Setters.Add(new Setter(Ledger.MarginProperty,true));column.CellStyle=cell;
         var header=new Style(typeof(DataGridColumnHeader),column.HeaderStyle??(Style)FindResource(typeof(DataGridColumnHeader)));header.Setters.Add(new Setter(Ledger.MarginProperty,true));column.HeaderStyle=header;
     }
+    // Statements mark their computed lines with these words in the second column. Where every line is computed, none of them needs to stand out.
+    static readonly string[] subtotalMarks=["إجمالي / نتيجة","Total / result"];
+    static bool HasSubtotals(IEnumerable<string> marks){var all=marks.Where(m=>m.Length>0).ToList();return all.Any(subtotalMarks.Contains)&&!all.All(subtotalMarks.Contains);}
     void RuleTotals(DataGrid grid,DataTable table)
     {
         if(table.Columns.Count<2)return;var tone=new TotalRowConverter();Binding Label()=>new("["+table.Columns[0].ColumnName+"]"){Converter=tone};
-        var row=new Style(typeof(DataGridRow),(Style)FindResource(typeof(DataGridRow)));foreach(var kind in new[]{LedgerTotal.Result,LedgerTotal.Final}){var strong=new DataTrigger{Binding=Label(),Value=kind};strong.Setters.Add(new Setter(FontWeightProperty,FontWeights.SemiBold));row.Triggers.Add(strong);}grid.RowStyle=row;
+        var row=new Style(typeof(DataGridRow),(Style)FindResource(typeof(DataGridRow)));
+        // A subtotal stands out from its accounts, but less than a ruled result.
+        if(HasSubtotals(table.Rows.Cast<DataRow>().Select(r=>r[1]?.ToString()??"")))foreach(string mark in subtotalMarks){var middle=new DataTrigger{Binding=new Binding("["+table.Columns[1].ColumnName+"]"),Value=mark};middle.Setters.Add(new Setter(FontWeightProperty,FontWeights.Medium));row.Triggers.Add(middle);}
+        foreach(var kind in new[]{LedgerTotal.Result,LedgerTotal.Final}){var strong=new DataTrigger{Binding=Label(),Value=kind};strong.Setters.Add(new Setter(FontWeightProperty,FontWeights.SemiBold));row.Triggers.Add(strong);}grid.RowStyle=row;
         foreach(var column in grid.Columns.Where(c=>c.SortMemberPath.EndsWith("_numeric")))
         {
             var cell=new Style(typeof(DataGridCell),column.CellStyle??(Style)FindResource(typeof(DataGridCell)));
@@ -52,7 +58,7 @@ public sealed partial class MainWindow
         for(int i=0;i<grid.Columns.Count&&i<table.Columns.Count;i++)
         {
             if(grid.Columns[i].SortMemberPath.EndsWith("_numeric"))continue;
-            double longest=table.Rows.Cast<DataRow>().Take(200).Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,3),DataGridLengthUnitType.Star);
+            double longest=table.Rows.Cast<DataRow>().Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,3),DataGridLengthUnitType.Star);
         }
     }
     // A saved report names its columns in words, so a column counts as figures when everything written in it is a number.
@@ -63,6 +69,11 @@ public sealed partial class MainWindow
         text.Setters.Add(new Setter(FrameworkElement.FlowDirectionProperty,FlowDirection.LeftToRight));text.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));
         var header=new Style(typeof(DataGridColumnHeader),column.HeaderStyle);header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,arabic?HorizontalAlignment.Left:HorizontalAlignment.Right));column.HeaderStyle=header;
     }
+    // A heading that names a period breaks once, after the arrow, wherever there is room for that.
+    static string[] HeadParts(string heading,bool roomy)
+    {
+        int arrow=roomy?heading.IndexOf('→'):-1;return arrow<0?heading.Replace(" →","_→").Split(' ',StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty("").ToArray():[heading[..(arrow+1)].Trim(),heading[(arrow+1)..].Trim()];
+    }
     // Headings and status words follow the text size of the table they stand in.
     static Binding TableText()=>new("FontSize"){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGrid),1)};
     // Every column keeps room for its longest figure, code or word. When a large text size leaves too little, this table's text eases down, never below 14.
@@ -72,24 +83,29 @@ public sealed partial class MainWindow
         double Wide(IEnumerable<string> texts,FontWeight weight)
         {
             var typeface=new System.Windows.Media.Typeface(FontFamily,FontStyles.Normal,weight,FontStretches.Normal);double dpi=System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            return texts.Distinct().OrderByDescending(t=>t.Length).Take(6).Select(t=>new System.Windows.Media.FormattedText(t,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,typeface,natural,System.Windows.Media.Brushes.Black,dpi).Width).DefaultIfEmpty(0).Max();
+            double Exact(string t)=>new System.Windows.Media.FormattedText(t,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,typeface,natural,System.Windows.Media.Brushes.Black,dpi).Width;
+            // The sum of the letters ranks every text cheaply; joined Arabic is narrower than its letters, so the best few are measured for real.
+            var letters=new Dictionary<char,double>();double Rough(string t){double sum=0;foreach(char c in t){if(!letters.TryGetValue(c,out double width))letters[c]=width=Exact(c.ToString());sum+=width;}return sum;}
+            return texts.Distinct().OrderByDescending(Rough).Take(24).Select(Exact).DefaultIfEmpty(0).Max();
         }
-        static IEnumerable<string> Words(IEnumerable<string> texts)=>texts.SelectMany(t=>t.Split(' ',StringSplitOptions.RemoveEmptyEntries));
+        static IEnumerable<string> Words(IEnumerable<string> texts)=>texts.SelectMany(t=>t.Replace(" / ","_/ ").Split(' ',StringSplitOptions.RemoveEmptyEntries));
         void Fit()
         {
             waiting=false;if(!grid.IsLoaded||grid.ActualWidth<100)return;
             var columns=grid.Columns.Where(c=>c.Visibility==Visibility.Visible).ToList();
-            var rows=grid.Items.OfType<DataRowView>().Take(200).ToList();var texts=new double[columns.Count];var chrome=new double[columns.Count];
+            var rows=grid.Items.OfType<DataRowView>().ToList();var texts=new double[columns.Count];var chrome=new double[columns.Count];
             var total=new TotalRowConverter();var weight=rows.Any(r=>total.Convert(r[0],typeof(LedgerTotal),"",System.Globalization.CultureInfo.InvariantCulture) is not LedgerTotal.None)?FontWeights.SemiBold:FontWeights.Medium;
-            for(int i=0;i<columns.Count;i++)
+            // First with dates beside their document numbers and periods on two lines; when that does not fit, those may wrap as well.
+            void Measure(bool roomy){for(int i=0;i<columns.Count;i++)
             {
                 // The account outline draws its own first column and knows how much room it needs.
                 string path=columns[i].SortMemberPath;if(string.IsNullOrEmpty(path)){chrome[i]=columns[i].MinWidth;continue;}bool numeric=path.EndsWith("_numeric");string field=numeric?path[..^8]:path;
                 var values=rows.Count>0&&rows[0].Row.Table.Columns.Contains(field)?rows.Select(r=>r[field]?.ToString()??"").Where(t=>t.Length>0).ToList():[];
-                bool whole=numeric||FigureFields.Contains(field)||StatusFields.Contains(field)||CodeFields.Contains(field)&&values.All(t=>t.Length<=16);
-                texts[i]=Math.Max(Wide(whole?values:Words(values),weight),Wide(Words([columns[i].Header?.ToString()??""]),FontWeights.Medium));chrome[i]=StatusFields.Contains(field)?42:26;
-            }
-            double share=(grid.ActualWidth-26-chrome.Sum())/Math.Max(1,texts.Sum()),size=share>=1?natural:Math.Max(Math.Min(14,natural),Math.Floor(natural*share*2)/2);
+                bool whole=numeric||FigureFields.Contains(field)||StatusFields.Contains(field)||CodeFields.Contains(field)&&values.All(t=>t.Length<=16)||roomy&&values.Count>0&&values.All(t=>t.Length<=24)&&values.Count(t=>t.Any(char.IsAsciiDigit))*2>values.Count;
+                texts[i]=Math.Max(Wide(whole?values:Words(values),weight),Wide(HeadParts(columns[i].Header?.ToString()??"",roomy),FontWeights.Medium));chrome[i]=StatusFields.Contains(field)?42:26;
+            }}
+            double Share()=>(grid.ActualWidth-26-chrome.Sum())/Math.Max(1,texts.Sum());
+            Measure(true);if(Share()<1)Measure(false);double share=Share(),size=share>=1?natural:Math.Max(Math.Min(14,natural),Math.Floor(natural*share*2)/2);
             // At the smallest text the cells give up a little side padding before the table scrolls sideways.
             if(texts.Sum()*size/natural+chrome.Sum()>grid.ActualWidth-26){grid.Resources["Table.Cell"]=new Thickness(8,5,8,5);grid.Resources["Table.Head"]=new Thickness(8,7,8,7);for(int i=0;i<columns.Count;i++)if(!string.IsNullOrEmpty(columns[i].SortMemberPath))chrome[i]-=8;}
             else{grid.Resources.Remove("Table.Cell");grid.Resources.Remove("Table.Head");}
@@ -105,8 +121,13 @@ public sealed partial class MainWindow
         // A scrollbar that appears late can leave the shares a little too wide; the columns with room to spare give that back.
         void Trim(List<DataGridColumn> columns)
         {
-            if(!grid.IsLoaded||Descendants<ScrollViewer>(grid).FirstOrDefault() is not {ViewportWidth:>0} view)return;double over=columns.Sum(c=>c.ActualWidth)-view.ViewportWidth;
-            foreach(var column in columns.OrderByDescending(c=>c.ActualWidth-c.MinWidth)){double give=Math.Min(over,column.ActualWidth-column.MinWidth);if(over<1||give<1)return;if(column.Width.IsStar)trimmed[column]=column.Width.Value;column.Width=new DataGridLength(column.ActualWidth-give);over-=give;}
+            if(!grid.IsLoaded||Descendants<ScrollViewer>(grid).FirstOrDefault() is not {ViewportWidth:>0} view)return;
+            // Minimum widths beyond the table's edge need the sideways scrollbar, whatever was decided before they were known.
+            if(grid.HorizontalScrollBarVisibility==ScrollBarVisibility.Disabled&&columns.Sum(c=>c.MinWidth)>view.ViewportWidth+1){grid.HorizontalScrollBarVisibility=ScrollBarVisibility.Auto;grid.MaxHeight+=14;return;}
+            double over=columns.Sum(c=>c.ActualWidth)-view.ViewportWidth;if(over<1)return;
+            // All shares become fixed together: WPF hands the width given up by one column to those that still share.
+            var widths=columns.Select(c=>(Column:c,Width:c.ActualWidth)).OrderByDescending(c=>c.Width-c.Column.MinWidth).ToList();
+            foreach(var (column,width) in widths){double give=Math.Clamp(width-column.MinWidth,0,over);over-=give;if(column.Width.IsStar)trimmed[column]=column.Width.Value;else if(give==0)continue;column.Width=new DataGridLength(width-give);}
         }
         void Later(){if(waiting)return;waiting=true;grid.Dispatcher.BeginInvoke(Fit,System.Windows.Threading.DispatcherPriority.Loaded);}
         grid.Loaded+=(_,_)=>Fit();grid.SizeChanged+=(_,e)=>{if(e.WidthChanged)Later();};((System.Collections.Specialized.INotifyCollectionChanged)grid.Items).CollectionChanged+=(_,_)=>Later();
@@ -121,7 +142,10 @@ public sealed partial class MainWindow
             try
             {
                 grid.HorizontalScrollBarVisibility=grid.Columns.Sum(c=>c.MinWidth)+16<grid.ActualWidth?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
-                double top=grid.TranslatePoint(new(0,0),contentViewport).Y+contentViewport.VerticalOffset,room=Math.Max((double)Resources["Row.Height"]*5,contentViewport.ViewportHeight-top-36);
+                // Only the page margin stays free beneath the last row.
+                grid.Margin=new(0);double line=(double)Resources["Row.Height"],top=grid.TranslatePoint(new(0,0),contentViewport).Y+contentViewport.VerticalOffset,room=Math.Max(line*5,contentViewport.ViewportHeight-top-body.Margin.Bottom);
+                // When only a few rows would be left over, all of them are shown and the page itself scrolls.
+                if(grid.Items.Count<=30){grid.MaxHeight=double.PositiveInfinity;grid.UpdateLayout();if(grid.ActualHeight<=room+line*3.5)return;}
                 grid.MaxHeight=room;grid.UpdateLayout();if(grid.ItemContainerGenerator.ContainerFromIndex(0) is not DataGridRow first)return;
                 double used=first.TranslatePoint(new(0,0),grid).Y;int row=0;
                 for(;row<grid.Items.Count&&grid.ItemContainerGenerator.ContainerFromIndex(row) is DataGridRow next&&used+next.ActualHeight+1<=room;row++)used+=next.ActualHeight;
@@ -136,7 +160,6 @@ public sealed partial class MainWindow
     }
     // Section tabs on the binding; the pages of the open section on the paper line beneath it.
     readonly List<(Button Tab,WrapPanel Pages,string[] Routes)> sections=[];
-    StackPanel? ledgerName;
     System.Windows.Controls.Grid? homeTop;
     void BuildSections(Panel tabs,Panel pages)
     {
@@ -202,7 +225,7 @@ public sealed partial class MainWindow
     // Secondary commands of a page on one line; the words, not the padding, start at the page edge.
     WrapPanel QuietLine(params Button[] commands)
     {
-        var line=Actions(commands);line.Margin=new(-14,0,0,8);foreach(var command in commands){Quiet(command);command.Margin=new(0);}return line;
+        var line=Actions(commands);line.Margin=new(-10,0,0,8);foreach(var command in commands){Quiet(command);command.Margin=new(0);command.Padding=new(10,4,10,4);}return line;
     }
     // Gathers the commands that close a form, so every form ends the same way: cancel, other commands, then the primary outermost.
     LedgerFooter? FormFooter(StackPanel fields)

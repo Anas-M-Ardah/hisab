@@ -81,7 +81,7 @@ public sealed partial class MainWindow
         bool Figures(int column){var cells=data.Where(r=>column<r.Count&&r[column].Length>0).ToList();return cells.Count>0&&cells.All(r=>decimal.TryParse(r[column],NumberStyles.Number,CultureInfo.InvariantCulture,out _));}
         var figures=names.Select((_,i)=>Figures(i)).ToList();
         // Figures get the width they need on one line first; the words share what is left by how long they are.
-        int Longest(int column)=>data.Select(r=>column<r.Count?r[column].Length:0).DefaultIfEmpty(0).Max();int LongWord(int column)=>names[column].Replace(" →","_→").Split(' ').Max(w=>w.Length);
+        int Longest(int column)=>data.Select(r=>column<r.Count?r[column].Length:0).DefaultIfEmpty(0).Max();int LongWord(int column)=>HeadParts(names[column],true).Max(w=>w.Length);
         // Dates and document numbers stay on one line as well.
         bool Coded(int column)=>Longest(column)<=24&&data.Count(r=>column<r.Count&&r[column].Any(char.IsAsciiDigit))*2>data.Count;
         double glyph=table.FontSize*.62;var widths=names.Select((_,i)=>figures[i]||Coded(i)?Math.Max(Longest(i),LongWord(i))*glyph+16:0).ToArray();
@@ -91,23 +91,27 @@ public sealed partial class MainWindow
         var open=Enumerable.Range(0,names.Count).Where(i=>widths[i]==0).ToList();double Words(int column)=>Math.Clamp(Math.Max(Longest(column),LongWord(column)+2),8,34);
         double Least(int column)=>Math.Min(16,data.Where(r=>column<r.Count).SelectMany(r=>r[column].Split(' ',StringSplitOptions.RemoveEmptyEntries)).Select(w=>w.Length).Append(LongWord(column)).Max())*glyph+16;
         double left=Math.Max(0,PrintWidth-widths.Sum()-open.Sum(Least)),words=open.Sum(Words);foreach(int i in open)widths[i]=Least(i)+left*Words(i)/words;
+        // When the page is too narrow, dates and codes wrap at a space first, then words give way; a figure never breaks.
+        double over=widths.Sum()-PrintWidth;foreach(int i in Enumerable.Range(0,names.Count).Where(i=>!figures[i]&&!open.Contains(i))){double give=Math.Clamp(widths[i]-Least(i),0,Math.Max(0,over));widths[i]-=give;over-=give;}
+        double spareWords=open.Sum(i=>widths[i]-56);if(over>0&&spareWords>0){double part=Math.Min(1,over/spareWords);foreach(int i in open)widths[i]-=(widths[i]-56)*part;}
         // A lone word column must not push the figures to the far edge, so spare width is shared by the figures too.
         if(figures.Count(f=>f)>1&&widths.Max()>PrintWidth*.52){int wide=Array.IndexOf(widths,widths.Max());double spare=widths[wide]-PrintWidth*.52;widths[wide]-=spare;for(int i=0;i<widths.Length;i++)if(figures[i])widths[i]+=spare/figures.Count(f=>f);}
         Shares(table,widths);table.Tag=new PrintHead(names,figures,widths.Select(w=>w/widths.Sum()*PrintWidth).ToArray(),table.FontSize);
-        TableCell Cell(string value,int column,bool head,bool last,LedgerTotal kind)
+        bool subtotals=names.Count>1&&HasSubtotals(data.Select(r=>r.Count>1?r[1]:""));
+        TableCell Cell(string value,int column,bool head,bool last,LedgerTotal kind,bool middle=false)
         {
             // The same emphasis as on screen: a rule above each result, a double rule beneath a final figure.
             if(kind!=LedgerTotal.None&&column<figures.Count&&figures[column]&&value.Length>0){var total=TotalFigure(Figure(value),5,kind,ink);total.FontWeight=FontWeights.SemiBold;if(kind!=LedgerTotal.Final){total.BorderBrush=ink;total.BorderThickness=new(0,1,0,last?1:.5);}return total;}
             bool figure=column<figures.Count&&figures[column];Paragraph text;
             if(figure&&!head)text=Figure(value);else{text=Line(value);if(figure)text.TextAlignment=doc.FlowDirection==FlowDirection.RightToLeft?TextAlignment.Left:TextAlignment.Right;}
-            return new(text){Padding=new(7,head?6:5,7,head?6:5),BorderBrush=head||last?ink:line,BorderThickness=new(0,head?1:0,0,head||last?1:.5),FontWeight=head||kind!=LedgerTotal.None?FontWeights.SemiBold:FontWeights.Normal};
+            return new(text){Padding=new(7,head?6:5,7,head?6:5),BorderBrush=head||last?ink:line,BorderThickness=new(0,head?1:0,0,head||last?1:.5),FontWeight=head||kind!=LedgerTotal.None?FontWeights.SemiBold:middle?FontWeights.Medium:FontWeights.Normal};
         }
         var group=new TableRowGroup();table.RowGroups.Add(group);var top=new TableRow();for(int i=0;i<names.Count;i++)top.Cells.Add(Cell(names[i],i,true,false,LedgerTotal.None));group.Rows.Add(top);
         var totals=new TotalRowConverter();
         for(int r=0;r<data.Count;r++)
         {
             var row=new TableRow();var kind=data[r].Count>0&&figures.IndexOf(true)>0?(LedgerTotal)totals.Convert(data[r][0],typeof(LedgerTotal),"",CultureInfo.InvariantCulture):LedgerTotal.None;
-            for(int i=0;i<data[r].Count;i++)row.Cells.Add(Cell(data[r][i],i,false,r==data.Count-1,kind));group.Rows.Add(row);
+            bool middle=subtotals&&data[r].Count>1&&subtotalMarks.Contains(data[r][1]);for(int i=0;i<data[r].Count;i++)row.Cells.Add(Cell(data[r][i],i,false,r==data.Count-1,kind,middle));group.Rows.Add(row);
         }
         doc.Blocks.Add(table);
     }

@@ -20,6 +20,7 @@ The interface is a bound ledger: a dark green binding, a white ruled sheet, and 
 | Brush.Text / Brush.Secondary | #15241E / #485A51 | Ink / supporting ink |
 | Brush.Border | #71867B | Writing line of a field, control outline |
 | Brush.Divider | #DAE4DD | Hairlines |
+| Brush.FieldEdge | #A7B8AE | Sides and top of a field at rest |
 | Brush.Rule | #B9483C | The margin rule before money. Never text, never a button |
 | Brush.Primary, .Hover, .Pressed | #17594A, #0F4739, #0A372C | The one next action, links to the current place |
 | Brush.OnPrimary | #FFFFFF | Text on primary |
@@ -70,12 +71,12 @@ Every size is a ratio of the user's saved text size (14 to 28, default 20).
 Spacing 4, 8, 12, 16, 24, 32. Corners 4 on controls and surfaces. Control.Height is max(40, 2 x size). Row.Height is max(36, 2 x size); account organizer rows never go below 40. One shadow, only on popups. Hover and focus only, no movement.
 
 ## Components
-- **Binding and tabs.** Dark bar with the product name and section tabs. The open tab is paper and joins the page. The second line lists the pages in that section, the current one with a green underline, and carries company and date at the far end. Tabs wrap when the window is too narrow.
+- **Binding and tabs.** Dark bar with the product name and section tabs. The open tab is paper and joins the page. The second line lists the pages in that section, the current one with a green underline, and carries company and date at the far end. The company name is always shown: it takes a line of its own when it does not fit whole, and the date is the first to give way. Tabs wrap when the window is too narrow.
 - **Buttons.** Primary (solid green), secondary (paper with outline), quiet (text on the command strip), danger (red text and outline, only for cancel, remove, reverse). A lone button is as wide as its words. Focus is an outer ring.
 - **Command strip.** Commands for the selected row are quiet buttons on a strip joined to the top of its table. The buttons the app already ties to the selection stay disabled until a row is selected; the others behave as before.
 - **Table.** Head and rows share an edge. Text starts at the reading edge; figures end at the physical right in both languages. A red rule stands before the first money column. Rows are divided by one hairline. Money never wraps or ends in dots; names, and codes longer than their column, take a second line. Each column keeps room for its longest figure, code or word (FitColumns). When a large text size leaves too little, that table's text eases down, never below 14, and at 14 the side padding goes from 12 to 8 (Table.Cell, Table.Head). Only then does it scroll sideways. Report tables end on a whole row (FitRows). The scrollbar has its own gutter. An empty table says so.
 - **Totals.** Label and figure on one line, figures share an edge, single rule above a result, double rule under the final one.
-- **Fields.** Hairlines at rest with a slightly darker bottom line; the line thickens and turns green only where the cursor is. Labels sit beside the field when there is room, above it when not. In a wide form every field starts on the same edge: a full-width row measures its label like the two-column rows around it, and a long label wraps instead of pushing its field. Read-only is sunken. Dates read yyyy-MM-dd.
+- **Fields.** Hairlines at rest with a slightly darker bottom line; the line thickens and turns green only where the cursor is. Labels sit beside the field when there is room, above it when not; all rows of one form change together. Text is clipped only by the full height of a field, never by its line height, because final ya and jim reach below the line. In a wide form every field starts on the same edge: a full-width row measures its label like the two-column rows around it, and a long label wraps instead of pushing its field. Read-only is sunken. Dates read yyyy-MM-dd.
 - **Checkbox.** Square; the tick is never mirrored.
 - **Status.** Soft tint, strong text, and always the word.
 - **Dialog.** Opens as tall as its content, up to the screen, then keeps the size the user gives it. Title at the top, fields in the middle, a footer band with totals at the start and actions at the end. The primary is always the outermost. Errors appear under the title as a danger band.
