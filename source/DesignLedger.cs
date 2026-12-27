@@ -36,7 +36,7 @@ public static partial class Ledger
     public static void SetText(DependencyObject target,string? value)=>target.SetValue(TextProperty,value);
     public static string? GetText(DependencyObject target)=>(string?)target.GetValue(TextProperty);
 
-    [GeneratedRegex(@"[+\-−]?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–&""']*(?: (?:→ )?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–&""']*)*")] private static partial Regex LatinRun();
+    [GeneratedRegex(@"[+\-−]?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–&""']*(?: (?:[→/] )?[A-Za-z0-9#][A-Za-z0-9#%./:,_+\-−–&""']*)*")] private static partial Regex LatinRun();
     [GeneratedRegex(@"[\u0600-\u06FF]")] private static partial Regex ArabicLetter();
     public static IEnumerable<Run> Runs(string text)
     {

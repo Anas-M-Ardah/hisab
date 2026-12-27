@@ -82,7 +82,7 @@ public sealed partial class MainWindow : Window
     WrapPanel Actions(params Button[] buttons){var p=new WrapPanel{Margin=new(0,0,0,4)};foreach(var b in buttons){b.Margin=new(0,0,8,8);p.Children.Add(b);}return p;}
     DataGrid Grid(DataTable table,params(string Field,string Label,double Width)[] columns)
     {
-        var grid=new DataGrid{ItemsSource=table.DefaultView,MaxHeight=520,FontSize=TypeSize("Table"),MinColumnWidth=72,RowHeight=(double)Resources["Row.Height"],ColumnHeaderHeight=double.NaN,Margin=new(0,0,0,16)};double unit=grid.FontSize,small=TypeSize("Label");bool ruled=false;
+        var grid=new DataGrid{ItemsSource=table.DefaultView,MaxHeight=520,FontSize=TypeSize("Table"),MinColumnWidth=48,RowHeight=double.NaN,MinRowHeight=(double)Resources["Row.Height"],ColumnHeaderHeight=double.NaN,Margin=new(0,0,0,16)};double unit=grid.FontSize,small=TypeSize("Label");bool ruled=false;
         grid.Sorting+=(s,e)=>{string path=e.Column.SortMemberPath;if(path.EndsWith("_numeric")&&grid.ItemsSource is DataView view&&!view.Table!.Columns.Contains(path)){string field=path[..^8];view.Table.Columns.Add(path,typeof(decimal));foreach(DataRow row in view.Table.Rows)if(decimal.TryParse(row[field]?.ToString(),NumberStyles.Number,CultureInfo.InvariantCulture,out var value))row[path]=value;}};
         foreach(var c in columns) {
             string sort=c.Field;bool figure=FigureFields.Contains(c.Field),code=CodeFields.Contains(c.Field);
@@ -90,10 +90,12 @@ public sealed partial class MainWindow : Window
             {
                 sort=c.Field+"_numeric";if(!table.Columns.Contains(sort)){table.Columns.Add(sort,typeof(decimal));foreach(DataRow row in table.Rows)if(decimal.TryParse(row[c.Field]?.ToString(),NumberStyles.Number,CultureInfo.InvariantCulture,out var value))row[sort]=value;}
             }
-            var style=new Style(typeof(TextBlock));style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));style.Setters.Add(new Setter(TextBlock.ToolTipProperty,new Binding("["+c.Field+"]")));style.Setters.Add(new Setter(TextBlock.MarginProperty,new Thickness(12,0,12,0)));style.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty,VerticalAlignment.Center));
+            var style=new Style(typeof(TextBlock));style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis));style.Setters.Add(new Setter(TextBlock.ToolTipProperty,new Binding("["+c.Field+"]")));style.Setters.Add(new Setter(TextBlock.MarginProperty,new DynamicResourceExtension("Table.Cell")));style.Setters.Add(new Setter(TextBlock.VerticalAlignmentProperty,VerticalAlignment.Center));
+            // A long name takes a second line; it is never cut.
+            if(!figure)style.Setters.Add(new Setter(TextBlock.TextWrappingProperty,TextWrapping.Wrap));
             if(figure){style.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));style.Setters.Add(new Setter(Typography.NumeralAlignmentProperty,FontNumeralAlignment.Tabular));if(c.Field is "balance" or "amount" or "qty" or "amount_text" or "total")style.Setters.Add(new Setter(TextBlock.FontWeightProperty,FontWeights.Medium));}
             if(code){style.Setters.Add(new Setter(TextBlock.FlowDirectionProperty,FlowDirection.LeftToRight));style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,vm.Arabic?TextAlignment.Right:TextAlignment.Left));}
-            var header=new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader),(Style)FindResource(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader)));header.Setters.Add(new Setter(Control.FontSizeProperty,small));if(figure)header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,FigureEdge));
+            var header=new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader),(Style)FindResource(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader)));header.Setters.Add(new Setter(Control.FontSizeProperty,TableText()));if(figure)header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,FigureEdge));
             if(c.Field is "code" or "own"||DateFields.Contains(c.Field)){
                 style.Setters.Add(new Setter(TextBlock.ForegroundProperty,muted));var selected=new DataTrigger{Binding=new Binding(nameof(DataGridRow.IsSelected)){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGridRow),1)},Value=true};selected.Setters.Add(new Setter(TextBlock.ForegroundProperty,UiTheme.Brush(Resources,"Brush.SelectionText")));style.Triggers.Add(selected);
             }
@@ -102,7 +104,7 @@ public sealed partial class MainWindow : Window
             column.MinWidth=Math.Max(HeaderWord(c.Label,small),c.Field switch{"number"=>unit*9.5,"code"=>unit*6,"party" or "name" or "customer" or "party_name"=>unit*10,"type"=>unit*7,"amount" or "balance" or "own" or "amount_text" or "total"=>unit*7,_=>DateFields.Contains(c.Field)?unit*7.8:0});
             if(figure&&!ruled){ruled=true;RuleBefore(column);}grid.Columns.Add(column);
         }
-        return grid;
+        FitColumns(grid);return grid;
     }
     void Home()=>ModernHome();
     string Kind(string kind)=>kind switch{"OC"=>T("ذمة عميل افتتاحية","Opening receivable"),"OS"=>T("ذمة مورد افتتاحية","Opening payable"),"GR"=>T("استلام بضاعة","Goods receipt"),"GU"=>T("إرجاع غير مفوتر","Unbilled goods return"),"IA"=>T("تسوية جرد","Stock count adjustment"),"IT"=>T("تحويل مخزون","Stock transfer"),"WX"=>T("استبدال ضمان","Warranty replacement"),"SN"=>T("تسجيل تسلسلي","Serial registration"),"LC"=>T("تكاليف شراء","Landed cost"),"SI"=>T("فاتورة مبيعات","Sales invoice"),"PI"=>T("فاتورة مشتريات","Purchase invoice"),"RC"=>T("سند قبض","Receipt"),"PV"=>T("سند صرف","Payment"),"JV"=>T("سند قيد","Journal"),"OB"=>T("مخزون افتتاحي","Opening stock"),"RV"=>T("قيد إلغاء","Reversal"),"SR"=>T("مرتجع مبيعات","Sales return"),"PR"=>T("مرتجع مشتريات","Purchase return"),"CR"=>T("شيك وارد","Incoming cheque"),"CP"=>T("شيك صادر","Outgoing cheque"),"CC"=>T("تسوية شيك","Cheque clearing"),"CL"=>T("إقفال مالي","Year closing"),"OT"=>T("تحويل طلبية للمخزون","Order transfer to stock"),"VA"=>T("تعديل تكلفة","Cost adjustment"),_=>kind};

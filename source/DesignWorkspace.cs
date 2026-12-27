@@ -55,6 +55,77 @@ public sealed partial class MainWindow
             double longest=table.Rows.Cast<DataRow>().Take(200).Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,3),DataGridLengthUnitType.Star);
         }
     }
+    // Headings and status words follow the text size of the table they stand in.
+    static Binding TableText()=>new("FontSize"){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGrid),1)};
+    // Every column keeps room for its longest figure, code or word. When a large text size leaves too little, this table's text eases down, never below 14.
+    void FitColumns(DataGrid grid)
+    {
+        double natural=grid.FontSize,fitted=-1;bool waiting=false;var trimmed=new Dictionary<DataGridColumn,double>();
+        double Wide(IEnumerable<string> texts,FontWeight weight)
+        {
+            var typeface=new System.Windows.Media.Typeface(FontFamily,FontStyles.Normal,weight,FontStretches.Normal);double dpi=System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            return texts.Distinct().OrderByDescending(t=>t.Length).Take(6).Select(t=>new System.Windows.Media.FormattedText(t,System.Globalization.CultureInfo.InvariantCulture,FlowDirection.LeftToRight,typeface,natural,System.Windows.Media.Brushes.Black,dpi).Width).DefaultIfEmpty(0).Max();
+        }
+        static IEnumerable<string> Words(IEnumerable<string> texts)=>texts.SelectMany(t=>t.Split(' ',StringSplitOptions.RemoveEmptyEntries));
+        void Fit()
+        {
+            waiting=false;if(!grid.IsLoaded||grid.ActualWidth<100)return;
+            var columns=grid.Columns.Where(c=>c.Visibility==Visibility.Visible).ToList();
+            var rows=grid.Items.OfType<DataRowView>().Take(200).ToList();var texts=new double[columns.Count];var chrome=new double[columns.Count];
+            var total=new TotalRowConverter();var weight=rows.Any(r=>total.Convert(r[0],typeof(LedgerTotal),"",System.Globalization.CultureInfo.InvariantCulture) is not LedgerTotal.None)?FontWeights.SemiBold:FontWeights.Medium;
+            for(int i=0;i<columns.Count;i++)
+            {
+                // The account outline draws its own first column and knows how much room it needs.
+                string path=columns[i].SortMemberPath;if(string.IsNullOrEmpty(path)){chrome[i]=columns[i].MinWidth;continue;}bool numeric=path.EndsWith("_numeric");string field=numeric?path[..^8]:path;
+                var values=rows.Count>0&&rows[0].Row.Table.Columns.Contains(field)?rows.Select(r=>r[field]?.ToString()??"").Where(t=>t.Length>0).ToList():[];
+                bool whole=numeric||FigureFields.Contains(field)||StatusFields.Contains(field)||CodeFields.Contains(field)&&values.All(t=>t.Length<=16);
+                texts[i]=Math.Max(Wide(whole?values:Words(values),weight),Wide(Words([columns[i].Header?.ToString()??""]),FontWeights.Medium));chrome[i]=StatusFields.Contains(field)?42:26;
+            }
+            double share=(grid.ActualWidth-26-chrome.Sum())/Math.Max(1,texts.Sum()),size=share>=1?natural:Math.Max(Math.Min(14,natural),Math.Floor(natural*share*2)/2);
+            // At the smallest text the cells give up a little side padding before the table scrolls sideways.
+            if(texts.Sum()*size/natural+chrome.Sum()>grid.ActualWidth-26){grid.Resources["Table.Cell"]=new Thickness(8,5,8,5);grid.Resources["Table.Head"]=new Thickness(8,7,8,7);for(int i=0;i<columns.Count;i++)if(!string.IsNullOrEmpty(columns[i].SortMemberPath))chrome[i]-=8;}
+            else{grid.Resources.Remove("Table.Cell");grid.Resources.Remove("Table.Head");}
+            if(grid.FontSize!=size)grid.FontSize=size;for(int i=0;i<columns.Count;i++)columns[i].MinWidth=Math.Ceiling(texts[i]*size/natural+chrome[i]);
+            // WPF keeps the old shares when a minimum changes; setting each share again makes it divide the width afresh.
+            foreach(var (column,part) in trimmed)column.Width=new DataGridLength(part,DataGridLengthUnitType.Star);trimmed.Clear();
+            var stars=columns.Where(c=>c.Width.IsStar).Select(c=>(Column:c,Part:c.Width.Value)).ToList();foreach(var (column,_) in stars)column.Width=new DataGridLength(column.MinWidth);
+            foreach(var (column,part) in stars)column.Width=new DataGridLength(part,DataGridLengthUnitType.Star);
+            grid.Dispatcher.BeginInvoke(()=>Trim(columns),System.Windows.Threading.DispatcherPriority.Background);
+            // Fixed columns take their measured width once for each window width, so a column the user drags stays where it is.
+            if(fitted==grid.ActualWidth)return;fitted=grid.ActualWidth;foreach(var column in columns.Where(c=>c.Width.IsAbsolute))column.Width=new DataGridLength(column.MinWidth+Math.Clamp(grid.ActualWidth*.02,0,24));
+        }
+        // A scrollbar that appears late can leave the shares a little too wide; the columns with room to spare give that back.
+        void Trim(List<DataGridColumn> columns)
+        {
+            if(!grid.IsLoaded||Descendants<ScrollViewer>(grid).FirstOrDefault() is not {ViewportWidth:>0} view)return;double over=columns.Sum(c=>c.ActualWidth)-view.ViewportWidth;
+            foreach(var column in columns.OrderByDescending(c=>c.ActualWidth-c.MinWidth)){double give=Math.Min(over,column.ActualWidth-column.MinWidth);if(over<1||give<1)return;if(column.Width.IsStar)trimmed[column]=column.Width.Value;column.Width=new DataGridLength(column.ActualWidth-give);over-=give;}
+        }
+        void Later(){if(waiting)return;waiting=true;grid.Dispatcher.BeginInvoke(Fit,System.Windows.Threading.DispatcherPriority.Loaded);}
+        grid.Loaded+=(_,_)=>Fit();grid.SizeChanged+=(_,e)=>{if(e.WidthChanged)Later();};((System.Collections.Specialized.INotifyCollectionChanged)grid.Items).CollectionChanged+=(_,_)=>Later();
+    }
+    // A report uses the window down to its last whole row, and scrolls sideways only when its columns really do not fit.
+    void FitRows(DataGrid grid)
+    {
+        bool fitting=false;
+        void Fit()
+        {
+            if(fitting||!grid.IsLoaded||!contentViewport.IsAncestorOf(grid)||grid.Items.Count==0)return;fitting=true;
+            try
+            {
+                grid.HorizontalScrollBarVisibility=grid.Columns.Sum(c=>c.MinWidth)+16<grid.ActualWidth?ScrollBarVisibility.Disabled:ScrollBarVisibility.Auto;
+                double top=grid.TranslatePoint(new(0,0),contentViewport).Y+contentViewport.VerticalOffset,room=Math.Max((double)Resources["Row.Height"]*5,contentViewport.ViewportHeight-top-36);
+                grid.MaxHeight=room;grid.UpdateLayout();if(grid.ItemContainerGenerator.ContainerFromIndex(0) is not DataGridRow first)return;
+                double used=first.TranslatePoint(new(0,0),grid).Y;int row=0;
+                for(;row<grid.Items.Count&&grid.ItemContainerGenerator.ContainerFromIndex(row) is DataGridRow next&&used+next.ActualHeight+1<=room;row++)used+=next.ActualHeight;
+                if(row>0&&grid.HorizontalScrollBarVisibility==ScrollBarVisibility.Disabled)grid.MaxHeight=used+1;
+            }
+            finally{fitting=false;}
+        }
+        // Headings can still wrap once the columns have their final widths, so the rows are counted after that.
+        void Settle(){Fit();grid.Dispatcher.BeginInvoke(Fit,System.Windows.Threading.DispatcherPriority.Background);}
+        void Resized(object sender,SizeChangedEventArgs e)=>Settle();
+        grid.Loaded+=(_,_)=>{Settle();workspaceViewport.SizeChanged-=Resized;workspaceViewport.SizeChanged+=Resized;};grid.Unloaded+=(_,_)=>workspaceViewport.SizeChanged-=Resized;
+    }
     // Section tabs on the binding; the pages of the open section on the paper line beneath it.
     readonly List<(Button Tab,WrapPanel Pages,string[] Routes)> sections=[];
     StackPanel? ledgerName;
@@ -114,7 +185,11 @@ public sealed partial class MainWindow
     // The report is run beside its filters; everything that acts on the finished report sits on one quiet line.
     WrapPanel ReportCommands(Panel filters,Button run,params Button[] commands)
     {
-        run.VerticalAlignment=VerticalAlignment.Bottom;run.Margin=new(0,0,0,12);filters.Children.Add(run);return QuietLine(commands);
+        run.VerticalAlignment=VerticalAlignment.Bottom;run.Margin=new(0,0,0,12);filters.Children.Add(run);
+        // The report list gives up some width before the button would fall to a line of its own.
+        var list=(FrameworkElement)filters.Children[0];double full=list.Width,least=TypeSize("Body")*15;
+        filters.SizeChanged+=(_,e)=>{if(!e.WidthChanged)return;run.Measure(new(double.PositiveInfinity,double.PositiveInfinity));double left=e.NewSize.Width-((FrameworkElement)filters.Children[1]).Width-run.DesiredSize.Width-list.Margin.Right-2;list.Width=left>=least?Math.Min(full,left):full;};
+        return QuietLine(commands);
     }
     // Secondary commands of a page on one line; the words, not the padding, start at the page edge.
     WrapPanel QuietLine(params Button[] commands)

@@ -69,7 +69,7 @@ public sealed partial class MainWindow
             var front=new DataTrigger{Binding=State(),Value=name};front.Setters.Add(new Setter(TextBlock.ForegroundProperty,UiTheme.Brush(Resources,"Brush."+name)));word.Triggers.Add(front);
         }
         badge.SetValue(FrameworkElement.StyleProperty,chrome);
-        var text=new FrameworkElementFactory(typeof(TextBlock));text.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetBinding(TextBlock.ToolTipProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetValue(FrameworkElement.StyleProperty,word);text.SetValue(TextBlock.FontWeightProperty,FontWeights.Medium);text.SetValue(TextBlock.FontSizeProperty,TypeSize("Label"));text.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);badge.AppendChild(text);
+        var text=new FrameworkElementFactory(typeof(TextBlock));text.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetBinding(TextBlock.ToolTipProperty,new System.Windows.Data.Binding("["+field+"]"));text.SetValue(FrameworkElement.StyleProperty,word);text.SetValue(TextBlock.FontWeightProperty,FontWeights.Medium);text.SetBinding(TextBlock.FontSizeProperty,TableText());text.SetValue(TextBlock.TextTrimmingProperty,TextTrimming.CharacterEllipsis);badge.AppendChild(text);
         return new DataGridTemplateColumn{Header=label,HeaderStyle=header,SortMemberPath=field,Width=new DataGridLength(width,DataGridLengthUnitType.Star),MinWidth=Math.Max(HeaderWord(label,TypeSize("Label")),TypeSize("Label")*6.5),CellTemplate=new DataTemplate{VisualTree=badge}};
     }
     FrameworkElement TableSurface(DataGrid table,FrameworkElement content)

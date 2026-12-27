@@ -10,19 +10,24 @@ public sealed partial class MainWindow
 {
     FlowDocument Page(string title,string company)
     {
-        var doc=new FlowDocument{FontFamily=FontFamily,FontSize=13,FlowDirection=FlowDirection,PagePadding=new(42,42,42,54),ColumnWidth=double.PositiveInfinity,PageWidth=794,PageHeight=1123,Background=UiTheme.Brush(Resources,"Print.Paper"),Foreground=UiTheme.Brush(Resources,"Print.Ink"),TextAlignment=TextAlignment.Left,Tag=title};
+        var doc=new FlowDocument{FontFamily=FontFamily,FontSize=13,FlowDirection=FlowDirection,PagePadding=new(42,66,42,54),ColumnWidth=double.PositiveInfinity,PageWidth=794,PageHeight=1123,Background=UiTheme.Brush(Resources,"Print.Paper"),Foreground=UiTheme.Brush(Resources,"Print.Ink"),TextAlignment=TextAlignment.Left,Tag=title};
         NumberSubstitution.SetSubstitution(doc,NumberSubstitutionMethod.European);
-        var head=new Table{CellSpacing=0,Margin=new(0,0,0,16),BorderBrush=UiTheme.Brush(Resources,"Print.Ink"),BorderThickness=new(0,0,0,1.5)};head.Columns.Add(new(){Width=new(1,GridUnitType.Star)});head.Columns.Add(new(){Width=new(1,GridUnitType.Star)});
+        var head=new Table{CellSpacing=0,Margin=new(0,0,0,16),BorderBrush=UiTheme.Brush(Resources,"Print.Ink"),BorderThickness=new(0,0,0,1.5)};Shares(head,[2,3]);
         var row=new TableRow();row.Cells.Add(new(Line(company,17,FontWeights.SemiBold)){Padding=new(0,0,12,10)});
         var name=Line(title,20,FontWeights.Medium);name.TextAlignment=TextAlignment.Right;row.Cells.Add(new(name){Padding=new(12,0,0,10)});
         head.RowGroups.Add(new(){Rows={row}});
         // Kept in a section so that the data tables stay the only tables at the top level of a report.
         doc.Blocks.Add(new Section(head));return doc;
     }
+    // What a table needs so that later pages can repeat its headings and the totals can meet its last column.
+    sealed record PrintHead(List<string> Names,List<bool> Figures,double[] Widths,double Size);
+    const double PrintWidth=710;
+    // WPF drops the last columns of a table when its star widths add up to more than about 100, so they always add up to 1.
+    static void Shares(Table table,double[] widths){foreach(double width in widths)table.Columns.Add(new(){Width=new(width/widths.Sum(),GridUnitType.Star)});}
     static TableCell Letterhead(FlowDocument doc)=>((Table)((Section)doc.Blocks.FirstBlock).Blocks.FirstBlock).RowGroups[0].Rows[0].Cells[0];
     static Paragraph Line(string text,double size=0,FontWeight? weight=null)
     {
-        var line=new Paragraph{Margin=new(0)};line.Inlines.AddRange(Ledger.Runs(text));if(size>0)line.FontSize=size;if(weight is FontWeight w)line.FontWeight=w;return line;
+        var line=new Paragraph{Margin=new(0),KeepTogether=true};line.Inlines.AddRange(Ledger.Runs(text));if(size>0)line.FontSize=size;if(weight is FontWeight w)line.FontWeight=w;return line;
     }
     void Paragraph(FlowDocument doc,string text,bool bold=false)
     {
@@ -39,7 +44,7 @@ public sealed partial class MainWindow
     {
         if(doc.Blocks.LastBlock is not Section{Tag:"facts"} block)
         {
-            var grid=new Table{CellSpacing=0,Margin=new(0,0,0,12)};foreach(double width in new[]{1.0,2.1,1.0,2.1})grid.Columns.Add(new(){Width=new(width,GridUnitType.Star)});
+            var grid=new Table{CellSpacing=0,Margin=new(0,0,0,12)};Shares(grid,[1,2.1,1,2.1]);
             grid.RowGroups.Add(new());block=new Section(grid){Tag="facts"};doc.Blocks.Add(block);
         }
         var rows=((Table)block.Blocks.FirstBlock).RowGroups[0].Rows;if(rows.Count==0||rows[^1].Cells.Count==4)rows.Add(new());
@@ -51,64 +56,103 @@ public sealed partial class MainWindow
     {
         if(doc.Blocks.LastBlock is not Section{Tag:"totals"} block)
         {
-            var grid=new Table{CellSpacing=0,Margin=new(0,0,0,16)};foreach(double width in new[]{1.25,1.0,.75})grid.Columns.Add(new(){Width=new(width,GridUnitType.Star)});
-            grid.RowGroups.Add(new());block=new Section(grid){Tag="totals"};doc.Blocks.Add(block);
+            // The amounts end exactly under the last figures column of the table above them.
+            var above=doc.Blocks.OfType<Table>().LastOrDefault()?.Tag as PrintHead;double column=Math.Max(130,above is {Figures:[..,true]}?above.Widths[^1]:0);
+            var grid=new Table{CellSpacing=0,Margin=new(0,0,0,16)};Shares(grid,[PrintWidth-column-290,240,50,column]);grid.RowGroups.Add(new());block=new Section(grid){Tag="totals"};doc.Blocks.Add(block);
         }
         bool strong=kind!=LedgerTotal.None;var ink=UiTheme.Brush(Resources,"Print.Ink");var row=new TableRow{FontWeight=strong?FontWeights.SemiBold:FontWeights.Normal,FontSize=kind==LedgerTotal.Final?15:13};row.Cells.Add(new());
         row.Cells.Add(new(Line(label.Trim().TrimEnd(':'))){Padding=new(0,4,8,4),BorderBrush=ink,BorderThickness=new(0,strong?1:0,0,0)});
-        var figure=Figure(amount);if(kind==LedgerTotal.Final){figure.BorderBrush=ink;figure.BorderThickness=new(0,0,0,1);figure.Padding=new(0,0,0,2);}
-        row.Cells.Add(new(figure){Padding=new(0,4,0,kind==LedgerTotal.Final?2:4),BorderBrush=ink,BorderThickness=new(0,strong?1:0,0,kind==LedgerTotal.Final?1:0)});
+        const string unit=" JOD";bool money=amount.EndsWith(unit,StringComparison.Ordinal);var mark=Figure(money?unit.Trim():"");mark.FontSize=11;mark.FontWeight=FontWeights.Normal;mark.Foreground=UiTheme.Brush(Resources,"Print.Soft");
+        row.Cells.Add(new(mark){Padding=new(0,kind==LedgerTotal.Final?7:5,0,0),BorderBrush=ink,BorderThickness=new(0,strong?1:0,0,0)});
+        row.Cells.Add(TotalFigure(Figure(money?amount[..^unit.Length]:amount),4,kind,ink));
         ((Table)block.Blocks.FirstBlock).RowGroups[0].Rows.Add(row);
+    }
+    static TableCell TotalFigure(Paragraph figure,double space,LedgerTotal kind,Brush ink)
+    {
+        bool final=kind==LedgerTotal.Final;if(final){figure.BorderBrush=ink;figure.BorderThickness=new(0,0,0,1);figure.Padding=new(0,0,0,2);}
+        return new(figure){Padding=new(7,space,7,final?2:space),BorderBrush=ink,BorderThickness=new(0,kind==LedgerTotal.None?0:1,0,final?1:0)};
     }
     static Paragraph Figure(string text)=>new(new Run(text)){Margin=new(0),FlowDirection=FlowDirection.LeftToRight,TextAlignment=TextAlignment.Right};
     void PrintTable(FlowDocument doc,IEnumerable<string> headers,IEnumerable<IEnumerable<string>> rows)
     {
         var names=headers.ToList();var data=rows.Select(r=>r.ToList()).ToList();Brush ink=UiTheme.Brush(Resources,"Print.Ink"),line=UiTheme.Brush(Resources,"Print.Line");
-        var table=new Table{CellSpacing=0,Margin=new(0,4,0,14),FontSize=names.Count>8?9.5:names.Count>5?11:12.5};
+        var table=new Table{CellSpacing=0,Margin=new(0,4,0,14),FontSize=names.Count switch{>8=>9.5,8=>10,>5=>11,_=>12.5}};
         // A column holds figures when everything written in it is a number.
         bool Figures(int column){var cells=data.Where(r=>column<r.Count&&r[column].Length>0).ToList();return cells.Count>0&&cells.All(r=>decimal.TryParse(r[column],NumberStyles.Number,CultureInfo.InvariantCulture,out _));}
-        var figures=names.Select((_,i)=>Figures(i)).ToList();int first=figures.IndexOf(true);
-        for(int i=0;i<names.Count;i++)
+        var figures=names.Select((_,i)=>Figures(i)).ToList();
+        // Figures get the width they need on one line first; the words share what is left by how long they are.
+        int Longest(int column)=>data.Select(r=>column<r.Count?r[column].Length:0).DefaultIfEmpty(0).Max();int LongWord(int column)=>names[column].Replace(" →","_→").Split(' ').Max(w=>w.Length);
+        // Dates and document numbers stay on one line as well.
+        bool Coded(int column)=>Longest(column)<=24&&data.Count(r=>column<r.Count&&r[column].Any(char.IsAsciiDigit))*2>data.Count;
+        double glyph=table.FontSize*.62;var widths=names.Select((_,i)=>figures[i]||Coded(i)?Math.Max(Longest(i),LongWord(i))*glyph+16:0).ToArray();
+        // An amount column wide enough for the totals block that may follow it.
+        if(figures.Count>0&&figures[^1]&&names.Count<7)widths[^1]=Math.Max(130,widths[^1]);
+        // A word is never broken: each remaining column starts at its longest word and grows with its text.
+        var open=Enumerable.Range(0,names.Count).Where(i=>widths[i]==0).ToList();double Words(int column)=>Math.Clamp(Math.Max(Longest(column),LongWord(column)+2),8,34);
+        double Least(int column)=>Math.Min(16,data.Where(r=>column<r.Count).SelectMany(r=>r[column].Split(' ',StringSplitOptions.RemoveEmptyEntries)).Select(w=>w.Length).Append(LongWord(column)).Max())*glyph+16;
+        double left=Math.Max(0,PrintWidth-widths.Sum()-open.Sum(Least)),words=open.Sum(Words);foreach(int i in open)widths[i]=Least(i)+left*Words(i)/words;
+        // A lone word column must not push the figures to the far edge, so spare width is shared by the figures too.
+        if(figures.Count(f=>f)>1&&widths.Max()>PrintWidth*.52){int wide=Array.IndexOf(widths,widths.Max());double spare=widths[wide]-PrintWidth*.52;widths[wide]-=spare;for(int i=0;i<widths.Length;i++)if(figures[i])widths[i]+=spare/figures.Count(f=>f);}
+        Shares(table,widths);table.Tag=new PrintHead(names,figures,widths.Select(w=>w/widths.Sum()*PrintWidth).ToArray(),table.FontSize);
+        TableCell Cell(string value,int column,bool head,bool last,LedgerTotal kind)
         {
-            int longest=data.Select(r=>i<r.Count?r[i].Length:0).Append(names[i].Split(' ').Max(w=>w.Length)+2).Max();
-            table.Columns.Add(new(){Width=new(Math.Clamp(longest,figures[i]?9:8,figures[i]?16:34),GridUnitType.Star)});
-        }
-        TableCell Cell(string value,int column,bool head,bool last)
-        {
+            // The same emphasis as on screen: a rule above each result, a double rule beneath a final figure.
+            if(kind!=LedgerTotal.None&&column<figures.Count&&figures[column]&&value.Length>0){var total=TotalFigure(Figure(value),5,kind,ink);total.FontWeight=FontWeights.SemiBold;if(kind!=LedgerTotal.Final){total.BorderBrush=ink;total.BorderThickness=new(0,1,0,last?1:.5);}return total;}
             bool figure=column<figures.Count&&figures[column];Paragraph text;
             if(figure&&!head)text=Figure(value);else{text=Line(value);if(figure)text.TextAlignment=doc.FlowDirection==FlowDirection.RightToLeft?TextAlignment.Left:TextAlignment.Right;}
-            return new(text){Padding=new(7,head?6:5,7,head?6:5),BorderBrush=head||last?ink:line,BorderThickness=new(0,head?1:0,0,head||last?1:.5),FontWeight=head?FontWeights.SemiBold:FontWeights.Normal};
+            return new(text){Padding=new(7,head?6:5,7,head?6:5),BorderBrush=head||last?ink:line,BorderThickness=new(0,head?1:0,0,head||last?1:.5),FontWeight=head||kind!=LedgerTotal.None?FontWeights.SemiBold:FontWeights.Normal};
         }
-        var group=new TableRowGroup();table.RowGroups.Add(group);var top=new TableRow();for(int i=0;i<names.Count;i++)top.Cells.Add(Cell(names[i],i,true,false));group.Rows.Add(top);
+        var group=new TableRowGroup();table.RowGroups.Add(group);var top=new TableRow();for(int i=0;i<names.Count;i++)top.Cells.Add(Cell(names[i],i,true,false,LedgerTotal.None));group.Rows.Add(top);
         var totals=new TotalRowConverter();
         for(int r=0;r<data.Count;r++)
         {
-            var row=new TableRow();if(data[r].Count>0&&first>0&&totals.Convert(data[r][0],typeof(LedgerTotal),"",CultureInfo.InvariantCulture) is not LedgerTotal.None)row.FontWeight=FontWeights.SemiBold;
-            for(int i=0;i<data[r].Count;i++)row.Cells.Add(Cell(data[r][i],i,false,r==data.Count-1));group.Rows.Add(row);
+            var row=new TableRow();var kind=data[r].Count>0&&figures.IndexOf(true)>0?(LedgerTotal)totals.Convert(data[r][0],typeof(LedgerTotal),"",CultureInfo.InvariantCulture):LedgerTotal.None;
+            for(int i=0;i<data[r].Count;i++)row.Cells.Add(Cell(data[r][i],i,false,r==data.Count-1,kind));group.Rows.Add(row);
         }
         doc.Blocks.Add(table);
     }
-    // Every page carries the document name and its place in the set.
-    DocumentPaginator Paged(FlowDocument doc)=>new PrintedPages(((IDocumentPaginatorSource)doc).DocumentPaginator,doc,UiTheme.Brush(Resources,"Print.Soft"),UiTheme.Brush(Resources,"Print.Line"));
-    sealed class PrintedPages(DocumentPaginator pages,FlowDocument doc,Brush ink,Brush line):DocumentPaginator
+    // Every page carries the document name and its place in the set; a table that continues repeats its headings.
+    DocumentPaginator Paged(FlowDocument doc)=>new PrintedPages((DynamicDocumentPaginator)((IDocumentPaginatorSource)doc).DocumentPaginator,doc,UiTheme.Brush(Resources,"Print.Soft"),UiTheme.Brush(Resources,"Print.Line"));
+    sealed class PrintedPages(DynamicDocumentPaginator pages,FlowDocument doc,Brush soft,Brush line):DocumentPaginator
     {
         public override bool IsPageCountValid=>pages.IsPageCountValid;
         public override int PageCount=>pages.PageCount;
         public override Size PageSize{get=>pages.PageSize;set=>pages.PageSize=value;}
         public override IDocumentPaginatorSource Source=>pages.Source;
         public override void ComputePageCount()=>pages.ComputePageCount();
+        // The table whose rows run over from the page before, if any.
+        PrintHead? Continued(DocumentPage page)
+        {
+            if(pages.GetPagePosition(page) is not TextPointer start)return null;DependencyObject? place=start.Parent;while(place is TextElement element&&place is not Table)place=element.Parent;
+            return place is Table{Tag:PrintHead head} table&&start.CompareTo(table.RowGroups[0].Rows[0].ContentEnd)>0?head:null;
+        }
         public override DocumentPage GetPage(int number)
         {
             if(!pages.IsPageCountValid)pages.ComputePageCount();var page=pages.GetPage(number);if(page==DocumentPage.Missing)return page;
             double left=doc.PagePadding.Left,right=page.Size.Width-doc.PagePadding.Right,top=page.Size.Height-doc.PagePadding.Bottom+10;bool rtl=doc.FlowDirection==FlowDirection.RightToLeft;
-            FormattedText Words(string text,FlowDirection direction)=>new(text,CultureInfo.InvariantCulture,direction,new Typeface(doc.FontFamily,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),10,ink,1){MaxTextWidth=(right-left)*.8,MaxLineCount=1,Trimming=TextTrimming.CharacterEllipsis};
-            var foot=new DrawingVisual();using(var draw=foot.RenderOpen())
+            var sheet=new ContainerVisual();sheet.Children.Add(page.Visual);
+            void Rule(double y,Brush brush,double thickness){var rule=new DrawingVisual();using(var draw=rule.RenderOpen())draw.DrawLine(new Pen(brush,thickness),new(left,y),new(right,y));sheet.Children.Add(rule);}
+            // Codes and dates keep their order here too, so the words are laid out as runs.
+            TextBlock Words(string text,double width,double size,bool physicalRight)
             {
-                draw.DrawLine(new Pen(line,.5),new(left,top),new(right,top));
-                var count=Words((number+1)+" / "+pages.PageCount,FlowDirection.LeftToRight);draw.DrawText(count,new(rtl?left:right-count.Width,top+5));
-                var name=Words(doc.Tag as string??"",doc.FlowDirection);draw.DrawText(name,new(rtl?right-name.MaxTextWidth:left,top+5));
+                var block=new TextBlock{FontFamily=doc.FontFamily,FontSize=size,FlowDirection=doc.FlowDirection,TextAlignment=physicalRight==rtl?TextAlignment.Left:TextAlignment.Right,TextTrimming=TextTrimming.CharacterEllipsis};block.Inlines.AddRange(Ledger.Runs(text));
+                block.Width=width;return block;
             }
-            var sheet=new ContainerVisual();sheet.Children.Add(page.Visual);sheet.Children.Add(foot);var printed=new DocumentPage(sheet,page.Size,page.BleedBox,page.ContentBox);printed.PageDestroyed+=(_,_)=>page.Dispose();return printed;
+            void Place(TextBlock block,double x,double y){block.Measure(new(block.Width,double.PositiveInfinity));block.Arrange(new(x,y,block.Width,block.DesiredSize.Height));sheet.Children.Add(block);}
+            Rule(top,line,.5);double wide=(right-left)*.8;var name=Words(doc.Tag as string??"",wide,10,rtl);name.Foreground=soft;Place(name,rtl?right-wide:left,top+5);
+            var count=Words((number+1)+" / "+pages.PageCount,60,10,!rtl);count.Foreground=soft;Place(count,rtl?left:right-60,top+5);
+            if(Continued(page) is PrintHead head)
+            {
+                double share=(right-left)/PrintWidth,edge=rtl?right:left,foot=doc.PagePadding.Top-3;var blocks=new List<(TextBlock Block,double X)>();
+                for(int i=0;i<head.Names.Count;i++)
+                {
+                    double width=head.Widths[i]*share;if(rtl)edge-=width;var block=Words(head.Names[i],width-14,Math.Min(head.Size,10.5),head.Figures[i]||rtl);block.TextWrapping=TextWrapping.Wrap;block.FontWeight=FontWeights.SemiBold;block.Foreground=doc.Foreground;block.LineHeight=block.FontSize*1.3;
+                    blocks.Add((block,edge+7));if(!rtl)edge+=width;
+                }
+                foreach(var (block,x) in blocks){block.Measure(new(block.Width,double.PositiveInfinity));Place(block,x,Math.Max(10,foot-3-block.DesiredSize.Height));}
+                Rule(foot,doc.Foreground,1);
+            }
+            var printed=new DocumentPage(sheet,page.Size,page.BleedBox,page.ContentBox);printed.PageDestroyed+=(_,_)=>page.Dispose();return printed;
         }
     }
 }

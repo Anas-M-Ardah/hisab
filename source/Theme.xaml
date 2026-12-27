@@ -34,6 +34,8 @@
   <SolidColorBrush x:Key="Brush.Neutral.Tint" Color="#E5EBE7"/>
   <Color x:Key="Color.Shadow">#15241E</Color>
   <CornerRadius x:Key="Radius">4</CornerRadius>
+  <Thickness x:Key="Table.Cell">12,5</Thickness>
+  <Thickness x:Key="Table.Head">12,7</Thickness>
   <!-- Paper is always white and ink always dark, so these are deliberately not mapped for Windows high contrast. -->
   <SolidColorBrush x:Key="Print.Paper" Color="#FFFFFF"/>
   <SolidColorBrush x:Key="Print.Ink" Color="#15241E"/>
@@ -172,14 +174,14 @@
           <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Row="1" Grid.Column="1" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Value="{Binding VerticalOffset,Mode=OneWay,RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
           <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="2" Orientation="Horizontal" Background="{DynamicResource Brush.Window}" Maximum="{TemplateBinding ScrollableWidth}" ViewportSize="{TemplateBinding ViewportWidth}" Value="{Binding HorizontalOffset,Mode=OneWay,RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
         </Grid></ControlTemplate></ScrollViewer.Template><ItemsPresenter SnapsToDevicePixels="True"/></ScrollViewer>
-        <TextBlock x:Name="empty" Style="{StaticResource EmptyDropdownText}" HorizontalAlignment="Center" Margin="16,40,16,8" Visibility="Collapsed" IsHitTestVisible="False"/>
+        <TextBlock x:Name="empty" Style="{StaticResource EmptyDropdownText}" HorizontalAlignment="Center" Margin="16,64,16,8" Visibility="Collapsed" IsHitTestVisible="False"/>
       </Grid></Border>
-      <ControlTemplate.Triggers><MultiTrigger><MultiTrigger.Conditions><Condition Property="HasItems" Value="False"/><Condition Property="local:Ledger.ShowsEmpty" Value="True"/></MultiTrigger.Conditions><Setter TargetName="empty" Property="Visibility" Value="Visible"/></MultiTrigger></ControlTemplate.Triggers>
+      <ControlTemplate.Triggers><MultiTrigger><MultiTrigger.Conditions><Condition Property="HasItems" Value="False"/><Condition Property="local:Ledger.ShowsEmpty" Value="True"/></MultiTrigger.Conditions><Setter TargetName="empty" Property="Visibility" Value="Visible"/><Setter Property="MinHeight" Value="160"/></MultiTrigger></ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
   <Style x:Key="ColumnGrip" TargetType="Thumb"><Setter Property="Width" Value="8"/><Setter Property="Cursor" Value="SizeWE"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
   <Style TargetType="DataGridColumnHeader">
-    <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Brush.Secondary}"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="12,7"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderThickness" Value="0"/><Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}"/>
+    <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Brush.Secondary}"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="Padding" Value="{DynamicResource Table.Head}"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderThickness" Value="0"/><Setter Property="BorderBrush" Value="{DynamicResource Brush.Divider}"/>
     <Setter Property="ContentTemplate"><Setter.Value><DataTemplate><TextBlock local:Ledger.Text="{Binding Mode=OneWay}" TextWrapping="Wrap" TextAlignment="{Binding HorizontalContentAlignment,RelativeSource={RelativeSource AncestorType=DataGridColumnHeader},Converter={StaticResource InlineEdge}}"/></DataTemplate></Setter.Value></Setter>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridColumnHeader"><Grid>
       <Border x:Name="chrome" Margin="0,0,0,1" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}"><DockPanel HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"><Path x:Name="sort" DockPanel.Dock="Right" Margin="6,0,0,0" Width="8" Height="5" Stretch="Fill" Fill="{DynamicResource Brush.Primary}" Visibility="Collapsed" Data="M 0 5 L 4 0 L 8 5 Z"/><ContentPresenter VerticalAlignment="Center"/></DockPanel></Border>
