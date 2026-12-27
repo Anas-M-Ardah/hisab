@@ -55,6 +55,14 @@ public sealed partial class MainWindow
             double longest=table.Rows.Cast<DataRow>().Take(200).Select(r=>r[i]?.ToString()?.Length??0).DefaultIfEmpty(0).Max();grid.Columns[i].Width=new DataGridLength(Math.Clamp(longest/9,i==0?2:1,3),DataGridLengthUnitType.Star);
         }
     }
+    // A saved report names its columns in words, so a column counts as figures when everything written in it is a number.
+    static void FigureColumn(DataGridColumn column,Style text,DataTable table,bool arabic)
+    {
+        var values=table.Rows.Cast<DataRow>().Select(r=>r[column.SortMemberPath]?.ToString()??"").Where(v=>v.Length>0).ToList();
+        if(values.Count==0||!values.All(v=>decimal.TryParse(v,System.Globalization.NumberStyles.Number,System.Globalization.CultureInfo.InvariantCulture,out _)))return;
+        text.Setters.Add(new Setter(FrameworkElement.FlowDirectionProperty,FlowDirection.LeftToRight));text.Setters.Add(new Setter(TextBlock.TextAlignmentProperty,TextAlignment.Right));
+        var header=new Style(typeof(DataGridColumnHeader),column.HeaderStyle);header.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty,arabic?HorizontalAlignment.Left:HorizontalAlignment.Right));column.HeaderStyle=header;
+    }
     // Headings and status words follow the text size of the table they stand in.
     static Binding TableText()=>new("FontSize"){RelativeSource=new RelativeSource(RelativeSourceMode.FindAncestor,typeof(DataGrid),1)};
     // Every column keeps room for its longest figure, code or word. When a large text size leaves too little, this table's text eases down, never below 14.
