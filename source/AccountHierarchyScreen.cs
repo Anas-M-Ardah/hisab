@@ -50,17 +50,17 @@ public sealed partial class MainWindow
     // "Own + sub-accounts = total", so a parent's number can be traced to its parts.
     FrameworkElement BalanceBlock(AccountOutlineEntry entry,List<AccountOutlineEntry> kids)
     {
-        var panel=new StackPanel{Margin=new(0,8,0,0)};var heading=Text(T("الرصيد","Balance"),16,true);heading.Foreground=muted;heading.Margin=new(0,0,0,6);panel.Children.Add(heading);
+        var panel=new StackPanel{Margin=new(0,12,0,0)};var heading=Text(T("الرصيد","Balance"),16,true);heading.Foreground=muted;heading.Margin=new(0,0,0,6);panel.Children.Add(heading);
         void Line(string label,long amount,bool total=false,double indent=0)
         {
-            var row=new DockPanel{Margin=new(indent,0,0,6)};var value=new TextBlock{Text=Store.Money(amount)+" JOD",FlowDirection=FlowDirection.LeftToRight,FontWeight=total?FontWeights.SemiBold:FontWeights.Normal,Margin=new(16,0,0,0)};DockPanel.SetDock(value,Dock.Right);row.Children.Add(value);
+            var row=new DockPanel{Margin=new(indent,0,0,6)};var value=new TextBlock{Text=Store.Money(amount)+" JOD",FlowDirection=FlowDirection.LeftToRight,FontWeight=total?FontWeights.SemiBold:FontWeights.Normal,Margin=new(16,0,0,0)};FrameworkElement figure=total&&kids.Count>0?LedgerTotals.Ruled(value):value;DockPanel.SetDock(figure,Dock.Right);row.Children.Add(figure);
             row.Children.Add(new TextBlock{Text=label,Foreground=total?ink:muted,FontWeight=total?FontWeights.SemiBold:FontWeights.Normal,TextTrimming=TextTrimming.CharacterEllipsis});panel.Children.Add(row);
         }
         if(kids.Count==0){Line(T("رصيد الحساب","Account balance"),entry.Total,true);return panel;}
         Line(T("حركات الحساب نفسه","Own postings"),entry.Own);
         foreach(var kid in kids.Take(8))Line(kid.DisplayName,kid.Total,false,16);
         if(kids.Count>8){var more=Text(T($"و{kids.Count-8} حسابات فرعية أخرى",$"and {kids.Count-8} more sub-accounts"),14);more.Foreground=muted;more.Margin=new(16,0,0,6);panel.Children.Add(more);}
-        panel.Children.Add(new Border{Height=1,Background=UiTheme.Brush(Resources,"Brush.Divider"),Margin=new(0,2,0,8)});Line(T("الإجمالي مع الفروع","Total with sub-accounts"),entry.Total,true);return panel;
+        Line(T("الإجمالي مع الفروع","Total with sub-accounts"),entry.Total,true);return panel;
     }
     string AccountCount(int n)=>vm.Arabic?(n==1?"حساب واحد":n==2?"حسابان":n<=10?$"{n} حسابات":$"{n} حسابًا"):(n==1?"1 account":$"{n} accounts");
     static IEnumerable<TElement> Descendants<TElement>(DependencyObject parent) where TElement:DependencyObject

@@ -1,76 +1,89 @@
-# Hisab placement and interaction system
+# Hisab design system: Daftar
 
-Hisab targets Windows WPF, with Arabic RTL and English LTR. Preserve the original Hisab palette. Improve element placement, hierarchy, grouping and interactions.
+The interface is a bound ledger: a dark green binding, a white ruled sheet, and money that always stands in its own column. This file is the source of truth. Code uses the names below, never raw values.
 
-## Accounts screen
+## Principles (higher wins)
+1. Numbers are the content. Figures are the easiest thing to find, compare and trust.
+2. Clarity on money and status beats style.
+3. Dense but calm: many rows, exact alignment, few lines, few colours.
+4. One obvious next action.
+5. Arabic is designed first, not mirrored afterwards.
+6. Familiar Windows behaviour.
 
-**Purpose:** find, create, edit and arrange accounting groups while keeping balances visible.
+## Colour tokens (source/Theme.xaml)
+| Token | Value | Use |
+|---|---|---|
+| Brush.Window | #F0F4F1 | The desk behind the sheet |
+| Brush.Surface | #FCFEFC | Sheet, tables, fields, menus |
+| Brush.Sunken | #E3EBE6 | Hover, read-only |
+| Brush.Head | #E8EFEA | Table head, table foot, footer band |
+| Brush.Text / Brush.Secondary | #15241E / #485A51 | Ink / supporting ink |
+| Brush.Border | #71867B | Writing line of a field, control outline |
+| Brush.Divider | #DAE4DD | Hairlines |
+| Brush.Rule | #B9483C | The margin rule before money. Never text, never a button |
+| Brush.Primary, .Hover, .Pressed | #17594A, #0F4739, #0A372C | The one next action, links to the current place |
+| Brush.OnPrimary | #FFFFFF | Text on primary |
+| Brush.Selection | #D5E7DC | Selected row, highlighted choice |
+| Brush.Focus / Brush.NavFocus | #A85200 / #FFC76B | Keyboard focus on paper / on the binding |
+| Brush.Nav, NavText, NavMuted, NavHover | #1A4035, #FFFFFF, #B9CEC4, #28544A | The binding |
+| Brush.Success + Tint | #1A6238 on #DDF0E2 | Cleared, accepted, fulfilled |
+| Brush.Warning + Tint | #744600 on #FBEDC6 | Pending, open, expired |
+| Brush.Danger + Tint | #A0221B on #FBE3E0 | Cancelled, bounced, error, destructive command |
+| Brush.Info + Tint | #1D526E on #DEECF4 | Sent, issued, active |
+| Brush.Neutral + Tint | #44534C on #E5EBE7 | Posted, draft, closed |
 
-**Navigation shell:** retain the original dark blue sidebar, white navigation text and blue active item. Navigation and everyday task colors remain those of v0.4.0.
+| Print.Paper, Ink, Soft, Line | #FFFFFF, #15241E, #485A51, #B9C7BF | Printed pages only: paper stays white and ink dark whatever the screen theme |
 
-**Primary content:** an outline-style table. Put account names, indentation and disclosure controls together in the first column; follow with code, type and balances. Emphasize parent labels. Keep columns resizable and use the existing alternating backgrounds. Flat sorting stays disabled to prevent separating children from parents.
+Windows high contrast maps every Brush.* to system colours in UiTheme.cs. Print.* is not mapped on purpose. No large area is pure white with pure black text: the sheet is #FCFEFC and the ink #15241E.
 
-**Supporting patterns:** search and account creation share the upper control region. On narrow windows, creation actions move below search. Selected-account editing and arrangement actions sit above the table, with Undo nearby. The top-level drop target sits immediately before the outline. Instructions and total interpretation sit below the content.
+### Contrast (calculated, WCAG formula)
+| Pair | Ratio | Needed |
+|---|---|---|
+| Text on Surface / Window / Selection | 15.90 / 14.52 / 12.50 | 7 |
+| Secondary on Surface / Window / Head / Sunken / Selection | 7.25 / 6.62 / 6.29 / 6.05 / 5.70 | 4.5 |
+| OnPrimary on Primary / Hover / Pressed | 8.19 / 10.60 / 13.16 | 4.5 |
+| Primary on Surface / Window / Selection | 8.08 / 7.38 / 6.35 | 4.5 |
+| NavText / NavMuted on Nav | 11.48 / 6.94 | 4.5 |
+| Border on Surface / Window | 3.84 / 3.50 | 3 |
+| Focus on Surface / Window / Selection | 5.35 / 4.89 / 4.21 | 3 |
+| NavFocus on Nav | 7.46 | 3 |
+| Rule on Surface / Head | 5.11 / 4.43 | 3 |
+| Success, Warning, Danger, Info, Neutral on own tint | 6.19, 6.89, 6.27, 7.01, 6.71 | 4.5 |
 
-**Selection:** the selected account row uses a 20% wash of the existing Primary colour over Surface (`UiTheme.SelectionTint`), so it stays distinct from the grey hover colour; high contrast keeps system colours.
+Focus on Primary is only 1.51, so the focus ring never touches the button: it is drawn outside with a gap.
 
-**States:** edit, move, child creation and names actions enable when a row is selected, respecting permissions. Disclosure controls reveal children; expansion choices survive navigation within the session. Drag targets provide feedback; Move account remains a click and keyboard alternative. Undo restores the latest move.
+## Type
+IBM Plex Sans Arabic 1.1.0 (SIL OFL 1.1, ThirdParty/IBM-PLEX-OFL.txt), weights 400, 500, 600, 700 (body 400, headers, buttons and the money that matters 500, titles and final totals 600), embedded as Resources, falling back to Segoe UI. All Western digits are 0.6 em wide in every weight, so figures are tabular without a font feature. Never letter-space Arabic. Never set Arabic in capitals or italics.
 
-**Accessibility:** preserve visible labels, meaningful disclosure-button names, keyboard focus, 14–28 saved text preferences and high-contrast resources. Reading order mirrors in Arabic. Layout dimensions below are Hisab decisions, not Apple HIG measurements.
+Every size is a ratio of the user's saved text size (14 to 28, default 20).
 
-## App-wide composition
+| Role | Ratio | At 20 | Floor |
+|---|---|---|---|
+| Title | 1.30 | 26 | 19 |
+| Heading (dialog title) | 1.10 | 22 | 17 |
+| Section | 0.95 | 19 | 16 |
+| Body, buttons, fields | 0.80 | 16 | 14 |
+| Table | 0.78 | 15.6 | 14 |
+| Label, hint | 0.75 | 15 | 14 |
+| Small (counts, date) | 0.68 | 13.6 | 13 |
 
-Home separates balance summaries, everyday transaction actions and recent activity. Tables in Accounts, stock, Documents, Cheques and user administration use a bounded content area with controls above, rather than a table embedded deep in a long scrolling page. On short windows, the outer page can scroll while keeping a usable minimum table area.
+## Space and shape
+Spacing 4, 8, 12, 16, 24, 32. Corners 4 on controls and surfaces. Control.Height is max(40, 2 x size). Row.Height is max(36, 2 x size); account organizer rows never go below 40. One shadow, only on popups. Hover and focus only, no movement.
 
-Documents prioritizes Open/print, Amend and Return, with allocation, attachments, translations and cancellation in More. Commands require a selected row. Stock creation sits beside search; selected-item actions form a separate group.
+## Components
+- **Binding and tabs.** Dark bar with the product name and section tabs. The open tab is paper and joins the page. The second line lists the pages in that section, the current one with a green underline, and carries company and date at the far end. Tabs wrap when the window is too narrow.
+- **Buttons.** Primary (solid green), secondary (paper with outline), quiet (text on the command strip), danger (red text and outline, only for cancel, remove, reverse). A lone button is as wide as its words. Focus is an outer ring.
+- **Command strip.** Commands for the selected row are quiet buttons on a strip joined to the top of its table. The buttons the app already ties to the selection stay disabled until a row is selected; the others behave as before.
+- **Table.** Head and rows share an edge. Text starts at the reading edge; figures end at the physical right in both languages. A red rule stands before the first money column. Rows are divided by one hairline. Money and codes never wrap or end in dots. The scrollbar has its own gutter. An empty table says so.
+- **Totals.** Label and figure on one line, figures share an edge, single rule above a result, double rule under the final one.
+- **Fields.** Hairlines at rest with a slightly darker bottom line; the line thickens and turns green only where the cursor is. Labels sit beside the field when there is room, above it when not. Read-only is sunken. Dates read yyyy-MM-dd.
+- **Checkbox.** Square; the tick is never mirrored.
+- **Status.** Soft tint, strong text, and always the word.
+- **Dialog.** Title at the top, fields in the middle, a footer band with totals at the start and actions at the end. The primary is always the outermost. Errors appear under the title as a danger band.
+- **Bidi.** Codes, dates, ranges and amounts are separate left-to-right runs when shown. Stored values, exports and searches never change.
 
-Report filters group report type and date range horizontally when space permits. Account and child-account options appear only for statements. Settings groups Appearance/language and Company/printing into cards, places protection and branding options in expandable sections, and keeps Save visible below scrolling content.
+## Print
+A4, letterhead with company and logo opposite the document name and number, one ink rule, party and facts side by side, table, totals block with single and double rules, terms, signature line, document name and page x / y at the foot of every page. WPF flow documents do not repeat a table head, so the foot carries the document name instead. Works without a logo and without colour.
 
-Shared forms have a persistent title and Cancel action. Standalone completion actions remain visible in a footer; the invoice retains its existing totals/review footer. Form commands, validation and unsaved-change guards are retained. These are Windows adaptations of Apple layout, toolbar and scoped-task principles.
-
-## Shared layout tokens
-
-- Preserve every original semantic brush color from the hierarchy baseline. Additional selection aliases use existing Primary and OnPrimary colors.
-- Use locally available Segoe UI for English and Arabic.
-- Standard setting: page title 28 DIP, field label 16, table text 18, navigation 17. Table text and field labels remain at least 14 DIP.
-- Control and row heights scale with saved text size; existing preferences are retained.
-- Consistent outline icons, 8-DIP control corners and 12-DIP content corners.
-
-## Apple design skill applied
-
-Read [Apple Design Skill](https://github.com/NutshellEngineering/apple-design-skill), an unofficial mirror of Apple's HIG. Applied these design-intent references:
-
-- [Layout](https://developer.apple.com/design/human-interface-guidelines/layout): group related controls, align content, respect reading order and adapt to window/text sizes.
-- [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars): prioritize frequent actions and group commands by function.
-- [Outline views](https://developer.apple.com/design/human-interface-guidelines/outline-views): express hierarchy in the first column, use disclosure controls and retain expansion choices.
-- [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables): provide clear headings, selection feedback and resizable columns.
-
-Outline-view guidance is macOS-specific; Hisab adapts its information organization to WPF. Apple APIs, materials and platform-only toolbar behavior are not prescribed for Windows. No global skill installation or runtime UI dependency.
-
-## Verification
-
-Render actual Arabic and English WPF screens at small and large text settings. Check collapse/expand, expansion retention across navigation, move/undo, grouped statements and native popups. Run the 148 storage/accounting checks. Verify original brush colors against the hierarchy baseline. Target-device screen-reader, DPI and high-contrast usability remain to be reviewed.
-
-## Table refinement
-
-White rows with subtle horizontal rules replace alternating stripes. Primary names and final balances use semibold text; codes, dates and own balances are secondary. Numeric headings match right-aligned tabular figures. Compact labels distinguish item types and document statuses. Custom header chrome retains sort indicators and resize thumbs; scoped table scrollbars retain native tracks and paging commands. A live footer reports visible records and selection. Actual rounded clipping keeps headers and the footer within the table surface.
-
-Preview checks invoke the native header click handler, exercise resize-thumb events, scroll to the last record and verify selection counts in Arabic and English.
-
-## Account organizer
-
-Accounts uses a tree and details view. Organize accounts opens a dedicated editor with explicit drag handles, 18-DIP vector chevrons inside 44-DIP controls, a top-level drop zone, a parent chooser, inline name/code editing and Undo. Dropping commits the move immediately. New child creation preselects its parent. Invalid cycles and cross-type moves are rejected by both UI and storage. Unsaved edits are guarded when selecting, leaving, changing language or closing.
-
-The tree loads localized names and posted balances in one query and computes descendant totals once. Selection, disclosure and drag-over use the cached snapshot. Account and item pickers load translations in bulk. Language is cached until preferences change. Tables receive finite space directly from the workspace grid, preserving row virtualization and eliminating outer scrolling around tables. Scrollbar tracks have explicit orientations and a minimum thumb size.
-
-Buttons, fields, pickers and checkboxes use one shared control-height token (at least 44 DIP). Rows use one shared row-height token (at least 52 DIP). Both scale with the saved font size. Multiline fields remain taller. Preview checks cover Arabic/English, 14/20/24-DIP text and smaller windows, native drop events, save/undo, finite table layout, sort/resize/scroll and popups. Native mouse gestures and target-device DPI/accessibility still require manual acceptance.
-
-## Usability review and adaptive organizer
-
-Applied the community [UX Designer skill](https://github.com/szilu/ux-designer-skill/blob/main/SKILL.md), including its [form](https://github.com/szilu/ux-designer-skill/blob/main/references/07-forms-and-inputs.md), [table](https://github.com/szilu/ux-designer-skill/blob/main/references/21-data-tables.md) and [localization](https://github.com/szilu/ux-designer-skill/blob/main/references/23-internationalization.md) references. The user's existing palette and saved font preference take precedence over suggested defaults.
-
-The organizer has one compact title/action toolbar. Search belongs inside the tree; record counts appear once. The editor reserves at least 360 DIP, uses compact labelled name/code/parent fields and keeps Save outside its scroll area. Secondary balance information stays in the normal account details view. Add account opens a main/child choice rather than adding another permanent toolbar button. The drag grip uses vector dots and the disclosure uses vector chevrons.
-
-When the available width or height cannot accommodate both useful tree space and the full form, the tree keeps the workspace and Edit account opens an owner-centred dialog. Name, code, parent and Save remain visible in the dialog; Escape closes it with the same unsaved-edit guard. The sidebar scrollbar stays within the navigation rail and uses the original navigation colors. Empty status chrome collapses.
-
-Visual acceptance checks now require three or more tree rows and verify the name, code, parent selector and Save bounds against their actual viewport. They run in Arabic and English at 14/20/24 DIP, including 1024x768. The isolated --preview --preview-accounts mode renders these screens and exercises drop/undo and edit/undo without touching the user's ledger. Screenshot capture retains the Window's RTL rendering and records client dimensions, avoiding mirrored content or an empty nonclient strip.
+## Do not
+Sidebar with blue, gradients, blur, glow, pills everywhere, cards in a grid, a coloured stripe on every card, oversized figures, icons without words, red as decoration, total rules on anything that is not a total, zebra stripes, centred text in tables, raw colours in C#.

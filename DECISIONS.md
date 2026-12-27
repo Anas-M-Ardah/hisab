@@ -1,0 +1,63 @@
+# Track B "identity": decisions
+
+## Three directions
+
+### 1. Daftar (دفتر): the columnar pad
+- Idea: the ruled accounting pad and bound ledger that Jordanian bookkeepers used before software. White sheet, green hairlines, one red rule that marks where words end and money begins, single rule above a total and double rule under a final total.
+- Palette: bottle green binding #12332B, action green #17594A, sheet #FFFFFF, desk #F0F4F1, green hairline #D2DDD6, margin red #B9483C (rules only, never text or buttons).
+- Typeface: IBM Plex Sans Arabic, one family for Arabic and Latin. Every Western digit has the same width in every weight.
+- Navigation: no sidebar. Index tabs along the top; the open tab is cut from the same paper as the page, and a second line lists the pages of that section.
+- Tables: full width, one row height, tinted head, green hairlines, red rule before the first money column, status as a word on a soft tint.
+- Forms: a printed voucher. Labels in their own column beside fields, fields written on a strong bottom line, square corners.
+- Print: letterhead, ink rule, party and facts blocks, the same table and the same total rules. Black and white safe because rules carry the structure.
+- Why here: an accountant recognises it without being taught. An owner sees a دفتر, which is already the word the app uses for itself.
+
+### 2. Hajar (حجر): white stone and olive
+- Idea: the limestone fronts of Amman. Large calm planes separated by thickness, not by lines.
+- Palette: stone #F2F2EE, plane #FFFFFF, shadow #DAD9D1, olive #4C5A23, deep olive #2B3414, sumac #8A2F3B.
+- Typeface: Readex Pro, soft and wide.
+- Navigation: a slim icon rail with a panel that opens beside it.
+- Tables: rows as separated planes without lines, amounts large at the end of the row.
+- Forms: one block per topic, label inside the field.
+- Print: wide margins, olive title band.
+- Why here: local and warm; suits a shop owner. Weak for an accountant: planes cost height, and an icon rail hides fourteen destinations.
+
+### 3. Mudaqqiq (مدقق): the auditor's desk
+- Idea: a review tool. Graphite, dense, two panes, and a yellow marker for the line being checked.
+- Palette: graphite #22262A, paper #FAFAFA, line #C9CDD1, marker #FFE680, ink #111417, check mark #2E6B4F.
+- Typeface: Noto Kufi Arabic for headings with Segoe UI for figures.
+- Navigation: a permanent searchable list of commands and a preview pane beside every list.
+- Tables: very small rows, full grid, zebra by group of five.
+- Forms: a property sheet docked to the side.
+- Print: a working paper with tick boxes and reference columns.
+- Why here: fast for a trained auditor. Cold for an owner, and the preview pane needs new behaviour.
+
+## Scores (1 to 5)
+| Criterion | Daftar | Hajar | Mudaqqiq |
+|---|---|---|---|
+| Legibility over a long day | 5 | 3 | 4 |
+| Arabic quality | 5 | 4 | 3 |
+| Distinctiveness | 4 | 4 | 4 |
+| Trust | 5 | 4 | 4 |
+| WPF feasibility | 5 | 3 | 2 |
+| Total | 24 | 18 | 17 |
+
+## Choice: Daftar
+Highest on the first four principles, and its signature (red margin rule, green hairlines, total rules) belongs to the content, so it survives in a cropped table, form or printed page. The risk is looking like a spreadsheet, because of a green top bar. Answer: the green is near black, the bar holds words and not a ribbon of icons, there is no cell grid, and the red rule and Plex Arabic carry the character. Nothing from directions 2 and 3 is mixed in.
+
+## Other decisions
+- Navigation groups need names. Group names are the only new visible words: المبيعات / Sales, المشتريات والمخزون / Purchasing & stock, الحسابات / Accounts. Every existing route keeps its own label. Cheques, which was only reachable through More tools, is also listed under Accounts; the More tools entry stays.
+- The base text size setting keeps its range, default and meaning (it scales everything). Only the ratios changed.
+- The red margin rule is vertical and marks the money columns. Horizontal single and double rules are used only on real totals and results.
+- DatePicker: display is rewritten to yyyy-MM-dd after the control has set its own text. Typing and parsing stay with the control.
+- Totals keep the sentence that the code already builds (it is used in the confirmation text); a view reads that sentence and shows it as an aligned block.
+- Line commands (add, edit, remove) sit together above the line table, as on list pages.
+- A dialog that already has its own Close button does not get a second Cancel button that does the same thing.
+- One primary per screen. Cheques: "incoming cheque". Invoice: "review and save".
+
+## Changes made during the work
+- Added by the user during the night: polished Arabic type, visibly new, very tidy, easy on the eyes. Effect on the tokens: the sheet went from #FFFFFF to #FCFEFC, the binding from #12332B to #1A4035, hairlines from #D2DDD6 to #DAE4DD, corners from 2 to 4, the resting field line from 2 to 1, and most semibold text to medium. The direction and the font did not change.
+- "Invoices & documents" is the most used list, so it has its own top tab instead of sitting inside a group.
+- Only buttons the app already tied to the selected row are disabled until a row is selected. Tying more of them would be a behaviour change.
+- Printed page: a signature follows the last table, so cheque lines and stock lines now come before the note, signature and seal.
+- Process slip: Theme.xaml was once rewritten through a shell heredoc, which AGENT-NOTES forbids for source files. The file was checked afterwards (no BOM, as before; clean line endings; Arabic text identical; no replacement or hidden bidi characters) and kept. Every other source edit used exact-string edits.
