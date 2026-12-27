@@ -13,4 +13,4 @@ IBM Plex Sans Arabic 1.1.0 (SIL OFL 1.1, ThirdParty/IBM-PLEX-OFL.txt), embedded 
 Personal setup creates no user-facing account. It uses an internal owner identity for audit/permissions. Optional lock: 4+ characters, existing password hashing and failed-attempt lockout. Optional shared named user passwords: 8+ characters. Portable backup passwords: 10+ characters, unchanged. Anyone using the same unlocked Windows profile can open direct personal mode.
 Setup-Guide-Arabic.pdf is a three-page printable illustrated guide, rendered with native Arabic shaping. QUICKSTART-AR.txt supplies selectable Arabic instructions. Its pictures show the earlier interface.
 
-Checked in preview images: Arabic and English, text sizes 14, 20 and 24, and a 1024x768 window. Not checked on real devices: Windows high contrast, screen readers, display scaling above 100% and paper from a real printer.
+Checked in preview images: Arabic and English, text sizes 14, 20, 24 and 28 (Arabic; English at 20 and 24), and a 1024x768 window. Not checked on real devices: Windows high contrast, screen readers, display scaling above 100% and paper from a real printer.
