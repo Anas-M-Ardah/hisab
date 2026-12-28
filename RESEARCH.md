@@ -38,7 +38,7 @@ Lessons are quoted from the page itself. A page that could not be opened has no 
 The report title range runs backwards in Arabic ("27-12-2026 ← 01-01-2026"): `main-reports`. Fix in presentation only.
 
 ## Real product screens seen later the same night
-Images: C:/Users/lenovo/Desktop/hisab-overnight/refs/screens/img (from the products' own public pages; study structure only, copy no look, icon, logo or artwork).
+Images: kept outside this repository (from the products' own public pages; study structure only, copy no look, icon, logo or artwork).
 
 | Screen | What is visible | Structural lesson |
 |---|---|---|
