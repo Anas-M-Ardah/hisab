@@ -1,3 +1,8 @@
+Refined interface update (0.13.0)
+640 general checks and 48 inventory checks passed locally; the release workflow repeats the 640 checks on the packaged x64 and x86 programs.
+Screens, reports and forms were rendered in Arabic and English at widths from 640 to 1320 and text sizes 14 to 28, with no cut figures or sideways scrolling found.
+Not tested: a physical printer, screen readers, Windows high contrast, and a display scaled above 100%.
+
 Accounting integrity and reporting update (0.12.0)
 - 640 synthetic checks passed locally; 37 bilingual reporting/UI/export checks passed.
 - Schema 8; back up before upgrade. Packaged x64/x86 checks gate release publication.

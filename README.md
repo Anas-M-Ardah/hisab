@@ -45,6 +45,10 @@ C# / .NET 10 / WPF, SQLite, encrypted local snapshots. The release includes `Sou
 
 Schema 7: back up before upgrading; older versions cannot open upgraded data.
 
+## 0.13.0: Refined interface
+
+Clearer pages, tables, forms and printed documents in Arabic and English. Long names show in full, and tables fit small windows and large text without sideways scrolling. Accounting rules and the database format are unchanged. See [release notes](release-notes.md).
+
 ## 0.12.0 — Accounting integrity and reporting
 
 Comparative statements, cash-flow reporting, historical inventory/GRNI reconciliation, detailed opening balances, noncash disclosures and fixed report snapshots. See [release notes](release-notes.md) for upgrade instructions and scope.

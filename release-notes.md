@@ -1,28 +1,26 @@
-# حساب 0.12.0 — سلامة الحسابات واكتمال التقارير
+# حساب 0.13.0: واجهة أوضح وأرتب
 
-- إصلاح التخصيصات التاريخية وعكس الشيكات وحدود الإقفال وتقريب تكلفة المرتجعات.
-- أرصدة افتتاحية تفصيلية للعملاء والموردين مع استيراد ومعاينة، دون تكرار أرصدة الأستاذ.
-- معالجة فروق فواتير الاستلام بعد الإقفال بتوزيع صريح على المخزون وتكلفة المبيعات في الفترة الحالية.
-- قائمة دخل مقارنة، مركز مالي، تدفقات نقدية، وتقييم مخزون وتسوية استلامات غير مفوترة حتى تاريخ.
-- إفصاحات غير نقدية مرتبطة بالقيود، ونسخ تقارير ثابتة، وتطابق الترتيب والقيم بين الشاشة والطباعة والتصدير.
+- شاشات وجداول ونماذج أوضح، بنفس القائمة الجانبية ونفس طريقة العمل.
+- الأسماء الطويلة تظهر كاملة، والجداول تناسب النوافذ الصغيرة والخط الكبير دون تمرير جانبي.
+- عمود «إجمالي السطر» في الفواتير، وترتيب صحيح للأعمدة الرقمية، وصافي الضريبة في عموده الصحيح.
+- كلمات واضحة للحالات والصلاحيات، وزر «المساعدة»، وتسمية الطرف في المستند حسب نوعه.
+- مستندات وتقارير مطبوعة أوضح.
 
 ## English
 
-This release strengthens accounting correctness and adds a coherent bilingual reporting set:
+This release refines the interface. Accounting rules and saved data are unchanged.
 
-- Historical payment allocation, cheque reversal, closing-period and return-cost rounding fixes.
-- Detailed customer/supplier opening balances, including Excel preview and attachment to existing opening journals without duplicate posting.
-- Explicit current-period allocation of late receipt price differences while preserving closed-period costs.
-- Comparative income statement, balance sheet, direct cash-flow statement, historical inventory valuation, and GRNI reconciliation.
-- Cash-flow split classifications, noncash journal-linked disclosures, and immutable report-content snapshots with integrity checks.
-- Arabic/English screen, snapshot, print and CSV value/order consistency. CSV reports now include metadata before the report-table header.
+- Clearer pages, tables and forms, with the same side menu and the same workflow.
+- Long names show in full. In small windows or with large text, less important columns move to a second line in the same row.
+- A line total column on invoices, correct sorting of numeric columns, and net sales tax shown in its own column.
+- Readable statuses and roles, a Help button, and party labels that match the document type.
+- Clearer printed documents and reports.
+- New ledgers start with text size 18. Existing ledgers keep their saved size.
 
 ## Upgrade and scope
 
-Schema 8. Back up before upgrading; older versions cannot open upgraded databases. Noncash disclosures and business cash-flow categories require explicit classification and review. Report snapshots preserve saved content; they are not full historical database snapshots or external digital signatures.
-
-Local bank reconciliation, managed fixed-asset/accrual/prepayment schedules and full business-month acceptance remain roadmap work. No external accounting or tax-system integration is included.
+The database format is the same as in 0.12.0 (schema 8). Save a backup before upgrading. Saved report snapshots keep their original wording. The pictures in the Arabic PDF guide show the previous look.
 
 ## Validation
 
-640 automated synthetic checks; 37 bilingual reporting/UI/export checks passed locally. The Windows release workflow runs the full 640-check suite against the packaged x64 and x86 executables before publishing. ARM64 is built but not executed natively. Physical printing and target-device DPI remain manual checks.
+640 automated checks run on the packaged x64 and x86 programs before publishing. ARM64 is built but not run. Physical printing, screen readers, high contrast and scaled displays remain manual checks.
