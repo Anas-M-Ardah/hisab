@@ -1,3 +1,6 @@
+List import update (0.15.0)
+673 general checks must pass on the packaged x64 and x86 programs before the release workflow publishes.
+
 Bulk delete and reset update (0.14.0)
 656 general checks must pass on the packaged x64 and x86 programs before the release workflow publishes.
 

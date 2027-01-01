@@ -45,6 +45,10 @@ C# / .NET 10 / WPF, SQLite, encrypted local snapshots. The release includes `Sou
 
 Schema 7: back up before upgrading; older versions cannot open upgraded data.
 
+## 0.15.0: Import customers and suppliers from Excel
+
+Import customers or suppliers from a plain list of names, and items from a list that only has codes. Headings may start on any row, and repeated rows are skipped. See [Excel import](EXCEL-IMPORT.md).
+
 ## 0.14.0: Bulk delete and reset
 
 Delete many unused items or accounts at once, cancel several documents together, and reset the whole ledger from Settings after an automatic safety copy. New ledgers no longer include customer or item names. See [release notes](release-notes.md).

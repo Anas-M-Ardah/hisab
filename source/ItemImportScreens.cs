@@ -9,9 +9,9 @@ public sealed partial class MainWindow
 {
     ItemImportPlan? itemImportPlan;
     string itemImportFile="";
-    string ImportAction(string action)=>action switch {"New"=>T("جديد","New"),"Opening"=>T("رصيد افتتاحي","Opening stock"),"Skip"=>T("تخطي","Skip"),_=>T("خطأ","Error")};
+    string ImportAction(string action)=>action switch {"New"=>T("جديد","New"),"Update"=>T("تحديد النوع","Set type"),"Opening"=>T("رصيد افتتاحي","Opening stock"),"Skip"=>T("تخطي","Skip"),_=>T("خطأ","Error")};
     string ImportMessage(string message)=>string.Join("; ",System.Text.RegularExpressions.Regex.Split(message,@"; (?=[A-Za-z]+:)").Select(segment=>{var parts=segment.Split(" / ",2);if(parts.Length!=2)return segment;if(vm.Arabic)return parts[0];int colon=parts[0].IndexOf(':');return (colon>=0&&colon<20?parts[0][..(colon+1)]+" ":"")+parts[1];}));
-    string ImportField(string field)=>field switch {"Code"=>T("كود الصنف *","Item code *"),"Name"=>T("اسم الصنف *","Item name *"),"Type"=>T("النوع (Stock / Service)","Type (Stock / Service)"),"Price"=>T("سعر البيع","Selling price"),"Barcode"=>T("الباركود","Barcode"),"OpeningQuantity"=>T("الكمية الافتتاحية","Opening quantity"),"UnitCost"=>T("تكلفة الوحدة الافتتاحية","Opening unit cost"),"Serialized"=>T("تتبع الأجهزة (Yes / No)","Serialized (Yes / No)"),_=>T("أرقام الأجهزة","Serial numbers")};
+    string ImportField(string field)=>field switch {"Code"=>T("كود الصنف *","Item code *"),"Name"=>T("اسم الصنف","Item name"),"Type"=>T("النوع (Stock / Service)","Type (Stock / Service)"),"Price"=>T("سعر البيع","Selling price"),"Barcode"=>T("الباركود","Barcode"),"OpeningQuantity"=>T("الكمية الافتتاحية","Opening quantity"),"UnitCost"=>T("تكلفة الوحدة الافتتاحية","Opening unit cost"),"Serialized"=>T("تتبع الأجهزة (Yes / No)","Serialized (Yes / No)"),_=>T("أرقام الأجهزة","Serial numbers")};
     void StartItemImport()
     {
         S.Require("master");var dialog=new OpenFileDialog{Filter="Excel workbook (*.xlsx)|*.xlsx",Title=T("اختر ملف الأصناف","Choose items workbook")};if(dialog.ShowDialog(this)!=true)return;
@@ -21,23 +21,32 @@ public sealed partial class MainWindow
     {
         var dialog=new SaveFileDialog{Filter="Excel workbook (*.xlsx)|*.xlsx",FileName="Hisab-items-template.xlsx"};if(dialog.ShowDialog(this)==true){ExcelWorkbook.WriteTemplate(dialog.FileName);vm.Status=T("تم حفظ القالب. أدخل البيانات من الصف الثاني.","Template saved. Enter data from row 2.");}
     }
+    // Worksheet, heading row and one column picker for each field. Returns what was chosen, once the form is submitted.
+    Func<(ImportSheet Sheet,int Header,Dictionary<string,int> Map)> ImportColumns(StackPanel p,List<ImportSheet> sheets,string[] fields,string[][] aliases,Func<string,string> label)
+    {
+        var sheet=Choose(sheets);sheet.SelectedIndex=Math.Max(0,sheets.FindIndex(s=>s.Rows.Count>0));p.Children.Add(Field(T("ورقة العمل","Worksheet"),sheet));var header=Input("1",true);p.Children.Add(Field(T("رقم صف العناوين (1–100)","Header row number (1–100)"),header));
+        int matchedHeader=0;var mappings=new Dictionary<string,ComboBox>();var mappingPanel=Columns(Math.Min(3,fields.Length));
+        int Header(){if(!int.TryParse(header.Text,out int n)||n<1||n>100)throw new InvalidOperationException(T("أدخل صف عناوين من 1 إلى 100","Enter a header row from 1 to 100"));return n;}
+        void Match()
+        {
+            var selected=(ImportSheet)sheet.SelectedItem;int rowNumber=Header();matchedHeader=rowNumber;var labels=selected.Rows.FirstOrDefault(r=>r.Number==rowNumber);
+            var columns=selected.Rows.SelectMany(r=>r.Cells.Keys).Distinct().Order().Select(c=>new Choice(c.ToString(),ExcelWorkbook.ColumnName(c)+" · "+(labels?.Cells.GetValueOrDefault(c)?.Text??""))).ToList();mappingPanel.Children.Clear();mappings.Clear();
+            for(int i=0;i<fields.Length;i++){var box=new ComboBox{ItemsSource=new[]{new Choice("-1",T("غير مستخدم","Not used"))}.Concat(columns).ToList(),DisplayMemberPath="Label",SelectedValuePath="Key",SelectedValue=ImportHeaders.Column(labels,aliases[i]).ToString()};mappingPanel.Children.Add(Field(label(fields[i]),box));mappings[fields[i]]=box;}
+        }
+        void Find(){header.Text=ImportHeaders.Detect((ImportSheet)sheet.SelectedItem,aliases).ToString();Match();}
+        p.Children.Add(Btn(T("قراءة العناوين ومطابقة الأعمدة","Read headers & match columns"),Match));p.Children.Add(mappingPanel);sheet.SelectionChanged+=(_,_)=>Guard(Find);Find();
+        return ()=>{if(Header()!=matchedHeader)throw new InvalidOperationException(T("أعد قراءة العناوين بعد تغيير صفها","Read headers again after changing the header row"));return ((ImportSheet)sheet.SelectedItem,matchedHeader,mappings.ToDictionary(x=>x.Key,x=>int.Parse(((Choice)x.Value.SelectedItem).Key)));};
+    }
     void ItemImportMappingForm(string file,List<ImportSheet> sheets)
     {
         var (w,p,finish)=Dialog(T("مطابقة أعمدة Excel","Match Excel columns"),1000,false);p.Children.Add(Text(Path.GetFileName(file),18,true));
         p.Children.Add(Text(T("كل الصفوف، بما فيها المخفية، تدخل المعاينة. احفظ الأكواد والباركود والأرقام التسلسلية كنص. الصق قيم المعادلات أولًا.","Preview includes hidden rows. Store codes, barcodes and serial numbers as text. Paste formula results as values first."),17));
-        var sheet=Choose(sheets);sheet.SelectedIndex=0;p.Children.Add(Field(T("ورقة العمل","Worksheet"),sheet));var header=Input("1",true);p.Children.Add(Field(T("رقم صف العناوين (1–100)","Header row number (1–100)"),header));
-        int matchedHeader=0;var mappings=new Dictionary<string,ComboBox>();var mappingPanel=Columns(3);
-        int Header(){if(!int.TryParse(header.Text,out int n)||n<1||n>100)throw new InvalidOperationException(T("أدخل صف عناوين من 1 إلى 100","Enter a header row from 1 to 100"));return n;}
-        string Normalize(string value)=>new(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
-        void Match(){var selected=(ImportSheet)sheet.SelectedItem;int rowNumber=Header();matchedHeader=rowNumber;var labels=selected.Rows.FirstOrDefault(r=>r.Number==rowNumber);var columns=selected.Rows.SelectMany(r=>r.Cells.Keys).Distinct().Order().Select(c=>new Choice(c.ToString(),ExcelWorkbook.ColumnName(c)+" · "+(labels?.Cells.GetValueOrDefault(c)?.Text??""))).ToList();mappingPanel.Children.Clear();mappings.Clear();
-            string[][] aliases={new[]{"code","itemcode","sku","كود","كودالصنف"},new[]{"name","itemname","اسم","اسمالصنف"},new[]{"type","النوع"},new[]{"price","sellingprice","سعرالبيع"},new[]{"barcode","الباركود"},new[]{"openingquantity","quantity","qty","الكميةالافتتاحية"},new[]{"unitcost","cost","تكلفةالوحدة"},new[]{"serialized","تتبعالأجهزة"},new[]{"serials","serialnumbers","أرقامالأجهزة"}};
-            for(int i=0;i<ItemImportMapping.Fields.Length;i++){string field=ItemImportMapping.Fields[i];var box=new ComboBox{ItemsSource=new[]{new Choice("-1",T("غير مستخدم","Not used"))}.Concat(columns).ToList(),DisplayMemberPath="Label",SelectedValuePath="Key",SelectedIndex=0};var found=columns.FirstOrDefault(c=>aliases[i].Any(a=>Normalize(a)==Normalize(labels?.Cells.GetValueOrDefault(int.Parse(c.Key))?.Text??"")));if(found!=null)box.SelectedValue=found.Key;var control=Field(ImportField(field),box);mappingPanel.Children.Add(control);mappings[field]=box;}
-        }
-        p.Children.Add(Btn(T("قراءة العناوين ومطابقة الأعمدة","Read headers & match columns"),Match));p.Children.Add(mappingPanel);sheet.SelectionChanged+=(_,_)=>Guard(Match);Match();
+        var columns=ImportColumns(p,sheets,ItemImportMapping.Fields,ImportHeaders.Items,ImportField);
+        p.Children.Add(Text(T("ملف فيه أكواد فقط؟ اترك اسم الصنف «غير مستخدم» ويصبح الكود هو الاسم.","Only codes in your file? Leave the item name as Not used and the code becomes the name."),17));
         var date=Date();p.Children.Add(Field(T("تاريخ الرصيد الافتتاحي","Opening stock date"),date));var location=LocationPicker(p);
         var existing=new CheckBox{Content=T("استخدام الأصناف الحالية لرصيد افتتاحي فقط (دون تعديل بياناتها)","Use existing items for opening stock only (preserve their details)"),IsChecked=false};p.Children.Add(existing);
         p.Children.Add(Text(T("افتراضيًا تُتخطى الأكواد الموجودة. المخزون الافتتاحي متاح فقط لصنف بلا حركات سابقة. عمود Type الفارغ يعني Stock، وPrice الفارغ يعني صفرًا.","Existing codes are skipped by default. Opening stock is allowed only for items without previous stock movements. Blank Type means Stock; blank Price means zero."),17));
-        p.Children.Add(Btn(T("معاينة الاستيراد","Preview import"),()=>{if(Header()!=matchedHeader)throw new InvalidOperationException(T("أعد قراءة العناوين بعد تغيير صفها","Read headers again after changing the header row"));var rows=ItemImportMapping.Read((ImportSheet)sheet.SelectedItem,Header(),mappings.ToDictionary(x=>x.Key,x=>int.Parse(((Choice)x.Value.SelectedItem).Key)));var plan=A.PreviewItemImport(rows,GetDate(date),PickLocation(location),existing.IsChecked==true);itemImportFile=file;itemImportPlan=plan;finish();Navigate("excel-import");},true));w.ShowDialog();
+        p.Children.Add(Btn(T("معاينة الاستيراد","Preview import"),()=>{var (sheet,header,map)=columns();var rows=ItemImportMapping.Read(sheet,header,map);var plan=A.PreviewItemImport(rows,GetDate(date),PickLocation(location),existing.IsChecked==true);itemImportFile=file;itemImportPlan=plan;finish();Navigate("excel-import");},true));w.ShowDialog();
     }
     void ItemImportPage()
     {
