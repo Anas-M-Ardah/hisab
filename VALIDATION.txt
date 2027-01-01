@@ -1,3 +1,6 @@
+Bulk delete and reset update (0.14.0)
+656 general checks must pass on the packaged x64 and x86 programs before the release workflow publishes.
+
 Refined interface update (0.13.0)
 640 general checks and 48 inventory checks passed locally; the release workflow repeats the 640 checks on the packaged x64 and x86 programs.
 Screens, reports and forms were rendered in Arabic and English at widths from 640 to 1320 and text sizes 14 to 28, with no cut figures or sideways scrolling found.

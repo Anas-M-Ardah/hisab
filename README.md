@@ -33,7 +33,7 @@
 
 اجتاز الإصدار ١٣٣ فحصًا على كل من x64 وx86. جرى بناء نسخة ARM64، ولم تُختبر على جهاز ARM. الملفات التنفيذية غير موقّعة بشهادة توقيع برامج. الطباعة على طابعة فعلية واستخدام جهاز آخر يحتاجان إلى تحقق. تصدير ضريبة المبيعات الأردنية ورقة للمراجعة؛ ليس إقرارًا مقدمًا إلى الدائرة.
 
-لا يتضمن الإصدار معاملات تجريبية أو قاعدة بيانات المستخدم. يتضمن الأسماء الأصلية للعملاء والموردين والأصناف بإذن صاحب المشروع.
+لا يتضمن الإصدار معاملات تجريبية أو أسماء عملاء أو أصناف. يبدأ الدفتر الجديد بالحسابات الأساسية فقط.
 
 ## Development
 
@@ -44,6 +44,10 @@ C# / .NET 10 / WPF, SQLite, encrypted local snapshots. The release includes `Sou
 تسجيل ضمان الأجهزة حسب التسلسلي والفاتورة، واستلام المطالبات ومتابعة المورد، مع استبدال مجاني وشهادة ضمان وإيصال قابلين للطباعة. الجهاز التالف يبقى خارج المخزون المتاح، والبديل يرث نهاية الضمان الأصلية. [دليل الضمان والاستبدال](WARRANTIES.md).
 
 Schema 7: back up before upgrading; older versions cannot open upgraded data.
+
+## 0.14.0: Bulk delete and reset
+
+Delete many unused items or accounts at once, cancel several documents together, and reset the whole ledger from Settings after an automatic safety copy. New ledgers no longer include customer or item names. See [release notes](release-notes.md).
 
 ## 0.13.0: Refined interface
 

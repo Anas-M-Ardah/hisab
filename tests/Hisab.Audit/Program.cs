@@ -14,7 +14,7 @@ internal static class Program
             throw new InvalidOperationException("Audit output must not use the live Hisab directory.");
         Directory.CreateDirectory(directory);
         Console.WriteLine("ENTRYPOINT Hisab.Audit.Program; synthetic fixtures: " + directory);
-        SQLitePCL.Batteries_V2.Init();
+        SQLitePCL.Batteries_V2.Init();Store.SampleNames=true;
         if(args.Contains("--reports"))
         {
             var app=new System.Windows.Application();
