@@ -24,7 +24,7 @@ public sealed partial class MainWindow
 
     void ArrangeDataWorkspace(string route)
     {
-        if(route is not ("accounts" or "items" or "invoices" or "quotes" or "reservations" or "warranties" or "item-history" or "excel-import" or "cheques" or "users" or "periods"))return;
+        if(route is not ("accounts" or "items" or "invoices" or "quotes" or "reservations" or "warranties" or "item-history" or "excel-import" or "account-import" or "cheques" or "users" or "periods"))return;
         var table=body.Children.OfType<DataGrid>().FirstOrDefault();if(table==null)return;
         if(route=="invoices")
         {
@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         foreach(var item in trailing){body.Children.Remove(item);if(item is TextBlock text){text.FontSize=UiTheme.Size(Resources,"Type.Label");text.Foreground=muted;text.Margin=new Thickness(0,8,0,0);footer.Children.Add(text);}else body.Children.Add(item);}
         // Row commands stay inside the page body, where they are looked up, and join the table only visually.
         var commandGroups=route=="periods"?[]:body.Children.OfType<WrapPanel>().Where(group=>group.Children.Count>0&&group.Children.Cast<UIElement>().All(child=>child is Button)).ToList();bool attached=commandGroups.Count>0;
-        if(attached){var commands=commandGroups.SelectMany(group=>group.Children.Cast<Button>()).ToList();foreach(var group in commandGroups){group.Children.Clear();body.Children.Remove(group);}body.Children.Add(CommandBar(commands,route=="excel-import"));}
+        if(attached){var commands=commandGroups.SelectMany(group=>group.Children.Cast<Button>()).ToList();foreach(var group in commandGroups){group.Children.Clear();body.Children.Remove(group);}body.Children.Add(CommandBar(commands,route is "excel-import" or "account-import"));}
         contentViewport.Content=null;body.Margin=new Thickness(0);
         var layout=new System.Windows.Controls.Grid{Margin=new Thickness(24,16,24,16),VerticalAlignment=VerticalAlignment.Top};
         layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});layout.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});layout.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});

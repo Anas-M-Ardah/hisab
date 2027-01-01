@@ -15,6 +15,12 @@ public sealed partial class MainWindow
             var errors=Descendants<CheckBox>(body).Single();errors.IsChecked=true;var grid=Descendants<DataGrid>(workspaceViewport).First();if(grid.Items.Count!=1)throw new InvalidOperationException("Error filter failed");PreviewDialog("import-row-"+font,()=>ItemImportRowDetails(itemImportPlan,2));
             itemImportPlan=A.PreviewItemImport(rows.Where(r=>r.Code!="BAD-ROW").ToList(),DateTime.Today,1);Navigate("excel-import");UpdateLayout();import=Descendants<Button>(body).Single(b=>b.Content?.ToString()==T("استيراد الصفوف المعتمدة","Import reviewed rows"));if(!import.IsEnabled)throw new InvalidOperationException("Valid batch cannot be imported");Capture(this,Path.Combine(path,language+"-import-ready-"+font+".png"));
             PreviewDialog("import-mapping-"+font,()=>ItemImportMappingForm(itemImportFile,sheets));
+            string list=ListImportTests.Fixture(path,"list-preview");var lists=ExcelWorkbook.Read(list);
+            PreviewDialog("list-items-mapping-"+font,()=>ItemImportMappingForm(list,lists));PreviewDialog("list-customers-mapping-"+font,()=>AccountImportMappingForm(list,lists));
+            accountImportFile=list;accountImportPlan=A.PreviewAccountImport(AccountImportMapping.Read(lists.Single(),2,ListImportTests.Map(lists.Single(),AccountImportMapping.Fields,ImportHeaders.Accounts)),"Customer");Navigate("account-import");Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);UpdateLayout();
+            import=Descendants<Button>(body).Single(b=>b.Content?.ToString()==T("استيراد الصفوف المعتمدة","Import reviewed rows"));if(!import.IsEnabled||PageTable().Items.Count!=6)throw new InvalidOperationException("Customer preview failed");Capture(this,Path.Combine(path,language+"-customers-ready-"+font+".png"));
+            Descendants<CheckBox>(body).Single().IsChecked=true;if(PageTable().Items.Count!=2)throw new InvalidOperationException("Customer filter failed");
+            Navigate("accounts");Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ContextIdle);UpdateLayout();Capture(this,Path.Combine(path,language+"-accounts-toolbar-"+font+".png"));
             if(S.Items().Count!=itemCount||Convert.ToInt64(S.Scalar("SELECT count(*) FROM documents"))!=documents)throw new InvalidOperationException("Preview wrote data");File.AppendAllText(Path.Combine(path,"ui-checks.txt"),"PASS "+language+"/"+font+" mapping, errors, row details and guarded import preview"+Environment.NewLine);
         }
     }

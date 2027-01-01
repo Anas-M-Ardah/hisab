@@ -15,13 +15,14 @@ public static class ItemImportMapping
     public static List<ItemImportInput> Read(ImportSheet sheet,int headerRow,IReadOnlyDictionary<string,int> map)
     {
         if(sheet.Error.Length>0)throw new InvalidOperationException(sheet.Error);
-        if(headerRow<1||headerRow>100||!map.TryGetValue("Code",out int code)||code<0||!map.TryGetValue("Name",out int name)||name<0)throw new InvalidOperationException("اربط عمودي الكود والاسم / Map Code and Name columns");
+        if(headerRow<1||headerRow>100||!map.TryGetValue("Code",out int code)||code<0)throw new InvalidOperationException("اختر عمود الكود / Choose the code column");bool named=map.GetValueOrDefault("Name",-1)>=0;
         if(map.Values.Where(v=>v>=0).Distinct().Count()!=map.Values.Count(v=>v>=0)||map.Any(p=>!Fields.Contains(p.Key)||p.Value< -1||p.Value>=64))throw new InvalidOperationException("لا تستخدم العمود لأكثر من حقل / Map each column only once");
         var result=new List<ItemImportInput>();foreach(var row in sheet.Rows.Where(r=>r.Number>headerRow)){
             ImportCell Cell(string field)=>sheet.Cell(row,map.GetValueOrDefault(field,-1));string Get(string field)=>Cell(field).Text;
             if(Fields.All(f=>Get(f).Length==0&&Cell(f).Error.Length==0))continue;
             var errors=Fields.Where(f=>Cell(f).Error.Length>0).Select(f=>f+": "+Cell(f).Error).ToList();foreach(string field in new[]{"Code","Barcode","Serials"})if(Get(field).Length>0&&!Cell(field).IsText)errors.Add(field+": احفظ المعرّف كنص للحفاظ على الأصفار / Store identifiers as text to preserve leading zeros");
-            result.Add(new(row.Number,Get("Code"),Get("Name"),Get("Type"),Get("Price"),Get("Barcode"),Get("OpeningQuantity"),Get("UnitCost"),Get("Serialized"),Get("Serials"),string.Join("; ",errors)));
+            // A list that only has codes uses each code as the name, which can be edited later.
+            result.Add(new(row.Number,Get("Code"),named?Get("Name"):ImportHeaders.Clean(Get("Code")),Get("Type"),Get("Price"),Get("Barcode"),Get("OpeningQuantity"),Get("UnitCost"),Get("Serialized"),Get("Serials"),string.Join("; ",errors)));
         }
         if(result.Count==0||result.Count>ExcelWorkbook.MaxRows)throw new InvalidOperationException("اختر من 1 إلى 5000 صف بيانات / Select 1 to 5000 data rows");return result;
     }
@@ -32,12 +33,16 @@ public sealed partial class AccountingService
     {
         store.Require("master");if(input.Count==0||input.Count>ExcelWorkbook.MaxRows)throw new InvalidOperationException("Import requires 1 to 5000 rows");
         var existing=Items().GroupBy(i=>i.Code.Trim(),StringComparer.OrdinalIgnoreCase).ToDictionary(g=>g.Key,g=>g.ToList(),StringComparer.OrdinalIgnoreCase);
-        var codes=input.GroupBy(r=>r.Code.Trim(),StringComparer.OrdinalIgnoreCase).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // The same product listed again adds nothing, so only the first row counts. Rows with quantities or different details stay errors.
+        static object Details(ItemImportInput r)=>(r.Code.Trim().ToUpperInvariant(),r.Name.Trim().Equals(ImportHeaders.Clean(r.Code),StringComparison.OrdinalIgnoreCase)?"":r.Name.Trim(),r.Type.Trim(),r.Price.Trim(),r.Barcode.Trim(),r.Serialized.Trim(),r.Error);
+        var repeated=new Dictionary<int,int>();foreach(var same in input.Where(r=>r.Code.Trim().Length>0&&r.Error.Length==0&&r.Quantity.Length+r.Cost.Length+r.Serials.Length==0).GroupBy(Details))foreach(var copy in same.Skip(1))repeated[copy.Row]=same.First().Row;
+        var codes=input.Where(r=>!repeated.ContainsKey(r.Row)).GroupBy(r=>r.Code.Trim(),StringComparer.OrdinalIgnoreCase).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var used=Table("SELECT DISTINCT item FROM stock_moves").Rows.Cast<DataRow>().Select(r=>(long)r[0]).ToHashSet();
         var stockData=Table("SELECT id,barcode,serialized FROM items").Rows.Cast<DataRow>().ToDictionary(r=>(long)r["id"]);
-        var fileBarcodes=input.Where(r=>r.Barcode.Trim().Length>0).GroupBy(r=>NormalizeStockCode(r.Barcode)).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet();
+        var fileBarcodes=input.Where(r=>r.Barcode.Trim().Length>0&&!repeated.ContainsKey(r.Row)).GroupBy(r=>NormalizeStockCode(r.Barcode)).Where(g=>g.Count()>1).Select(g=>g.Key).ToHashSet();
         var result=new List<ItemImportRow>();
         foreach(var row in input){string code=row.Code.Trim(),name=row.Name.Trim(),barcode=NormalizeStockCode(row.Barcode);long? id=null;bool stock=true,serialized=false;decimal price=0,quantity=0,cost=0;string serials="",action="Error",message="";
+            if(repeated.TryGetValue(row.Row,out int first)){result.Add(new(row.Row,code,name,"Skip",$"مكرر في الملف، الصف {first} / Repeated in the file, row {first}",null,true,0,barcode,0,0,false,""));continue;}
             try{
                 if(row.Error.Length>0)throw new InvalidOperationException(row.Error);
                 if(code.Length==0||code.Length>100||codes.Contains(code))throw new InvalidOperationException("كود مطلوب وفريد في الملف (100 حرف كحد أقصى) / Code must be present and unique within the file (max 100 characters)");

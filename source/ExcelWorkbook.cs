@@ -22,7 +22,8 @@ public static class ExcelWorkbook
         if(!Path.GetExtension(path).Equals(".xlsx",StringComparison.OrdinalIgnoreCase))throw new InvalidOperationException("احفظ الملف بصيغة xlsx / Save the workbook as .xlsx first");
         if(new FileInfo(path).Length>10*1024*1024)throw new InvalidOperationException("الملف كبير؛ قسّمه / Workbook exceeds 10 MB; split it into smaller files");
         try{
-            using var stream=File.OpenRead(path);using(var zip=new ZipArchive(stream,ZipArchiveMode.Read,true)){if(zip.Entries.Count>2000||zip.Entries.Sum(e=>e.Length)>30*1024*1024)throw new InvalidOperationException("حجم المصنف بعد الفتح كبير / Expanded workbook exceeds 30 MB");}
+            // Shared, so a workbook that is still open in Excel can be read.
+            using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);using(var zip=new ZipArchive(stream,ZipArchiveMode.Read,true)){if(zip.Entries.Count>2000||zip.Entries.Sum(e=>e.Length)>30*1024*1024)throw new InvalidOperationException("حجم المصنف بعد الفتح كبير / Expanded workbook exceeds 30 MB");}
             stream.Position=0;using var book=SpreadsheetDocument.Open(stream,false,new OpenSettings{MaxCharactersInPart=30*1024*1024});var part=book.WorkbookPart??throw new InvalidOperationException("Missing workbook");
             if(book.DocumentType!=SpreadsheetDocumentType.Workbook)throw new InvalidOperationException("استخدم مصنف xlsx دون وحدات ماكرو / Use a standard .xlsx workbook");
             var strings=part.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().Select(s=>string.Concat(s.Descendants<Text>().Select(t=>t.Text))).ToArray()??[];
