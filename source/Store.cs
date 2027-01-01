@@ -1,8 +1,6 @@
 using System.Data;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Hisab;
@@ -78,27 +76,22 @@ public sealed partial class Store : IDisposable
         if (!decimal.TryParse(cleaned,NumberStyles.AllowDecimalPoint|NumberStyles.AllowLeadingSign|(grouped?NumberStyles.AllowThousands:0),CultureInfo.InvariantCulture,out var n)) throw new InvalidOperationException("أدخل قيمة رقمية صالحة، مثل 1250.500\nEnter a valid numeric value, e.g. 1250.500");
         return n;
     }
-    static string[] Resource(string name)
-    {
-        using var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Hisab."+name)!;
-        return JsonSerializer.Deserialize<string[]>(stream)!;
-    }
+    // Checks and previews need names to work with. A real ledger starts without any.
+    public static bool SampleNames { get; set; }
     void Seed()
     {
         using var tx=BeginTransaction();
         var core=new (string Code,string Name,string Kind)[] {
             ("1101","الصندوق","Cash"),("1102","البنك","Cash"),("1103","البنك توفير","Cash"),("1104","شيكات برسم التحصيل","Asset"),
             ("1301","المخزون","Asset"),("1401","ضريبة المشتريات","Asset"),("1501","الاثاث","Asset"),("2102","ضريبة المبيعات","Liability"),
-            ("3101","جاري الشريك محمد","Equity"),("3102","جاري الشربك ايمن","Equity"),("3201","رصيد افتتاحي","Equity"),
+            ("3101","جاري الشريك","Equity"),("3201","رصيد افتتاحي","Equity"),
             ("4101","المبيعات","Income"),("5101","مصاريف عامة","Expense"),("5102","مصاريف بيع","Expense"),("5104","تكلفة المبيعات","Expense") };
         foreach(var a in core) Exec("INSERT INTO accounts(code,name,kind,system) VALUES(@p0,@p1,@p2,1)",a.Code,a.Name,a.Kind);
-        int n=1;
-        foreach(var raw in Resource("accounts.json")) {
-            var name=raw.Trim(); if(core.Any(a=>a.Name==name)) continue;
-            Exec("INSERT INTO accounts(code,name,kind) VALUES(@p0,@p1,'Unclassified')",("A"+n++.ToString("D3")),name);
+        if(SampleNames)
+        {
+            for(int n=1;n<=60;n++)Exec("INSERT INTO accounts(code,name,kind) VALUES(@p0,@p1,'Unclassified')","A"+n.ToString("D3"),"حساب تجريبي "+n);
+            for(int n=1;n<=17;n++)Exec("INSERT INTO items(code,name) VALUES(@p0,@p1)","ITM-"+n.ToString("D3"),"Sample item "+n);
         }
-        n=1; foreach(var name in Resource("items.json").Distinct())
-            Exec("INSERT INTO items(code,name) VALUES(@p0,@p1)","ITM-"+n++.ToString("D3"),name.Trim());
         Set("language","ar"); Set("vat","16"); Set("company","نظام المحاسبة"); Set("terms",""); Set("warranty",""); Set("shipping",""); Set("bank",""); Set("font","20");
         tx.Commit();
     }

@@ -10,6 +10,7 @@ public static class AppEntry
     {
         SQLitePCL.Batteries_V2.Init();
         if(args.Contains("--diagnostics")){File.WriteAllText(args.Last(),Diagnostics.Report());return 0;}
+        Store.SampleNames=args.Contains("--inventory-test")||args.Contains("--self-test")||args.Contains("--preview");
         if(args.Contains("--inventory-test")){var output=new List<string>();try{Directory.CreateDirectory(args.Last());InventoryTests.Run(args.Last(),output);}catch(Exception ex){output.Add("FAIL "+ex);}File.WriteAllLines(Path.Combine(args.Last(),"test-results.txt"),output);return output.Any(x=>x.StartsWith("FAIL"))?1:0;}
         if(args.Contains("--self-test")) return SelfTest.Run(args.Last());
         var preview=args.Contains("--preview");
